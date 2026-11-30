@@ -16,6 +16,7 @@ var (
 	settingsOriginal uintptr
 	lockSubclass     uintptr
 	lockOriginal     uintptr
+	pendingUpdate    updateInfo
 )
 
 const gwlpWndProc = -4
@@ -153,6 +154,27 @@ func initSettings() {
 		cfg.LockAfter = value
 		saveConfig()
 	})
+	_ = v.Bind("currentVersion", func() string { return appVersion })
+	_ = v.Bind("checkForUpdates", func() string {
+		info, newer, err := checkUpdate()
+		if err != nil {
+			return "Gagal cek: " + err.Error()
+		}
+		if !newer {
+			return "Sudah versi terbaru."
+		}
+		pendingUpdate = info
+		return "Versi " + info.Tag + " tersedia."
+	})
+	_ = v.Bind("installUpdate", func() string {
+		if pendingUpdate.Tag == "" {
+			return "Tidak ada pembaruan."
+		}
+		if err := downloadAndInstall(pendingUpdate); err != nil {
+			return "Gagal: " + err.Error()
+		}
+		return "Memasang pembaruan…"
+	})
 	_ = v.Bind("reloadAll", func() { reloadAll() })
 	_ = v.Bind("logoutAll", func() string {
 		logoutAll()
@@ -236,6 +258,12 @@ button.danger { background:#7d3535; }
 </select></div>
 <p class="note">Windows Hello belum didukung di build ini. Tombol X pada jendela ini hanya menyembunyikannya.</p>
 
+<h3>Pembaruan</h3>
+<div class="row"><label>Versi saat ini: <span id="version"></span></label>
+<button id="check-update" class="secondary">Periksa Pembaruan</button></div>
+<div class="row"><label id="update-status" class="note"></label>
+<button id="install-update" style="display:none">Pasang Sekarang</button></div>
+
 <h3>Layanan</h3>
 <div class="row"><button id="reload" class="secondary">Muat ulang semua</button>
 <button id="logout" class="danger">Keluar dari semua layanan…</button></div>
@@ -287,6 +315,19 @@ document.getElementById('save-pin').onclick = async function () {
   if (ok) { document.getElementById('pin').value = ''; await refresh(); }
 };
 document.getElementById('lockAfter').onchange = function (e) { window.setLockAfter(parseInt(e.target.value, 10)); };
+(async function () {
+  try { document.getElementById('version').textContent = await window.currentVersion(); } catch (e) {}
+})();
+document.getElementById('check-update').onclick = async function () {
+  var s = document.getElementById('update-status');
+  s.textContent = 'Memeriksa…';
+  document.getElementById('install-update').style.display = 'none';
+  s.textContent = await window.checkForUpdates();
+  if (s.textContent.indexOf('tersedia') >= 0) document.getElementById('install-update').style.display = '';
+};
+document.getElementById('install-update').onclick = async function () {
+  document.getElementById('update-status').textContent = await window.installUpdate();
+};
 document.getElementById('reload').onclick = function () { window.reloadAll(); };
 document.getElementById('logout').onclick = async function () {
   document.getElementById('msg').textContent = await window.logoutAll();

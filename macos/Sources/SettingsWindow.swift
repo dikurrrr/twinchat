@@ -24,6 +24,10 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   private var pinButton: NSButton!
   private var lockAfter: NSPopUpButton!
   private var lockBio: NSSwitch!
+  private var updateButton: NSButton!
+  private var installButton: NSButton!
+  private var updateStatus: NSTextField!
+  private var pendingRelease: ReleaseInfo?
 
   var isVisible: Bool { window.isVisible }
 
@@ -114,6 +118,13 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     let lockNow = NSButton(title: "Kunci sekarang", target: self, action: #selector(lockNowTapped))
     lockNow.bezelStyle = .rounded
 
+    updateButton = NSButton(title: "Periksa Pembaruan", target: self, action: #selector(updateTapped))
+    updateButton.bezelStyle = .rounded
+    installButton = NSButton(title: "Pasang Sekarang", target: self, action: #selector(installTapped))
+    installButton.bezelStyle = .rounded
+    installButton.isHidden = true
+    updateStatus = label("")
+
     let scroll = NSScrollView()
     scroll.hasVerticalScroller = true
     scroll.drawsBackground = true
@@ -145,6 +156,11 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         [label(""), row(pinButton, lockNow)],
         [label("Kunci setelah"), lockAfter],
         [label("Sentuh ID"), lockBio]
+      ]),
+      section("Pembaruan", [
+        [label(""), row(updateButton, installButton)],
+        [label("Status"), updateStatus],
+        [label(""), note("Versi \(version). Pembaruan diunduh dari GitHub Releases.")]
       ])
     ])
     sections.orientation = .vertical
@@ -267,6 +283,12 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     lockBio.isEnabled = Pin.biometricAvailable() && cfg.lockEnabled
     lockAfter.isEnabled = cfg.lockEnabled
     pinButton.isEnabled = true
+
+    if let release = app?.updateAvailableRelease {
+      pendingRelease = release
+      updateStatus.stringValue = "Versi \(release.tag) tersedia."
+      installButton.isHidden = false
+    }
   }
 
   // MARK: - Aksi
@@ -347,6 +369,49 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
   @objc private func logoutTapped() {
     app?.logoutAll()
+  }
+
+  func checkForUpdates() {
+    updateStatus.stringValue = "Memeriksa…"
+    installButton.isHidden = true
+    Updater.check { [weak self] result in
+      DispatchQueue.main.async {
+        guard let self else { return }
+        switch result {
+        case .success(let release):
+          guard let release, Updater.isNewer(release.tag) else {
+            self.updateStatus.stringValue = "Sudah versi terbaru."
+            return
+          }
+          self.pendingRelease = release
+          self.updateStatus.stringValue = "Versi \(release.tag) tersedia."
+          self.installButton.isHidden = false
+        case .failure(let error):
+          self.updateStatus.stringValue = "Gagal cek: \(error.localizedDescription)"
+        }
+      }
+    }
+  }
+
+  @objc private func updateTapped() {
+    checkForUpdates()
+  }
+
+  @objc private func installTapped() {
+    guard let release = pendingRelease else { return }
+    updateStatus.stringValue = "Mengunduh dan memasang…"
+    updateButton.isEnabled = false
+    installButton.isEnabled = false
+    Updater.downloadAndInstall(release) { [weak self] error in
+      DispatchQueue.main.async {
+        guard let self else { return }
+        self.updateButton.isEnabled = true
+        self.installButton.isEnabled = true
+        if let error {
+          self.updateStatus.stringValue = "Gagal: \(error.localizedDescription)"
+        }
+      }
+    }
   }
 }
 

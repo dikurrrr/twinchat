@@ -6,10 +6,12 @@ cd "$(dirname "$0")/windows"
 out="../build/win"
 mkdir -p "$out"
 
+version="$(cat ../VERSION)"
+
 for arch in amd64 arm64; do
   echo "== windows/$arch"
   GOOS=windows GOARCH="$arch" CGO_ENABLED=0 \
-    go build -trimpath -ldflags "-s -w -H=windowsgui" \
+    go build -trimpath -ldflags "-s -w -H=windowsgui -X main.appVersion=$version" \
     -o "$out/TwinChat-$arch.exe" .
 done
 

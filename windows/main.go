@@ -507,6 +507,12 @@ func hostWndProc(hwnd, msg, wp, lp uintptr) uintptr {
 		case 0xBC, ',': // Ctrl+, membuka Pengaturan
 			openSettings()
 			return 0
+		case 'U', 'u': // Ctrl+U langsung memeriksa pembaruan
+			openSettings()
+			if settingsView != nil {
+				settingsView.Eval("var b=document.getElementById('check-update'); if(b) b.click();")
+			}
+			return 0
 		case 'L', 'l':
 			if cfg.LockEnabled {
 				showLock()
@@ -628,6 +634,7 @@ func main() {
 	mainView = services[0].view
 	initSettings()
 	initLock()
+	beginUpdateCheckOnLaunch()
 	go watchIdle()
 	if cfg.LockEnabled {
 		showLock()

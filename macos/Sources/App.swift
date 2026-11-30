@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
   private var notificationsReady = false
 
   private let unreadPattern = try! NSRegularExpression(pattern: "\\((\\d+)\\)")
+  var updateAvailableRelease: ReleaseInfo?
 
   // MARK: - Peluncuran
 
@@ -36,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     buildMenu()
     buildWindow()
     setupNotifications()
+    beginUpdateCheckOnLaunch()
     if cfg.lockEnabled { lock() }
     debugSnapshotIfRequested()
   }
@@ -306,6 +308,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     refreshBadges()
   }
 
+  // MARK: - Pembaruan
+
+  private func beginUpdateCheckOnLaunch() {
+    guard env["TWINCHAT_SNAPSHOT"] == nil else { return }
+    Updater.check { [weak self] result in
+      guard let self, case .success(let release) = result,
+            let release, Updater.isNewer(release.tag) else { return }
+      DispatchQueue.main.async {
+        self.updateAvailableRelease = release
+        self.settingsWindow?.refresh()
+        self.post("Pembaruan TwinChat", "Versi \(release.tag) tersedia. Buka Pengaturan untuk memasang.", service: nil)
+      }
+    }
+  }
+
+  @objc private func checkUpdatesMenu() {
+    openSettings()
+    settingsWindow?.checkForUpdates()
+  }
+
   // MARK: - Menu
 
   private func buildMenu() {
@@ -324,6 +346,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     let prefs = NSMenuItem(title: "Pengaturan…", action: #selector(openSettings), keyEquivalent: ",")
     prefs.target = self
     appMenu.addItem(prefs)
+    let update = NSMenuItem(title: "Periksa Pembaruan…", action: #selector(checkUpdatesMenu),
+                            keyEquivalent: "u")
+    update.target = self
+    appMenu.addItem(update)
     appMenu.addItem(.separator())
 
     appMenu.addItem(withTitle: "Sembunyikan TwinChat",

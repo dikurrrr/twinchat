@@ -8,16 +8,20 @@ import (
 	"github.com/go-toast/toast"
 )
 
-func notifyFor(key, title, body string) {
-	if !cfg.Notify[key] {
-		return
-	}
+func showToast(title, body string) {
 	n := toast.Notification{
 		AppID:   "TwinChat",
 		Title:   title,
 		Message: body,
 	}
 	_ = n.Push()
+}
+
+func notifyFor(key, title, body string) {
+	if !cfg.Notify[key] {
+		return
+	}
+	showToast(title, body)
 }
 
 func openExternal(url string) {

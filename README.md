@@ -19,6 +19,8 @@ build using Go + WebView2.
 - Downloads go to your Downloads folder, camera/mic access is allowed for the
   service domains, and external links open in your default browser.
 - A Settings window for all of the above, plus reload-all and logout-all.
+- Auto-update from GitHub Releases: checks on launch, or run **Check for
+  Updates** (`⌘U` / `Ctrl+U`). You approve the download and install.
 
 ## Install
 
@@ -47,8 +49,8 @@ macOS:
 ./build-windows.sh
 ```
 
-Output in `build/win/`: `TwinChat.exe` (Intel/AMD, ~4.9 MB) and
-`TwinChat-arm64.exe` (Snapdragon, ~4.5 MB). Just copy it to Windows and run it,
+Output in `build/win/`: `TwinChat.exe` (Intel/AMD, ~8.9 MB) and
+`TwinChat-arm64.exe` (Snapdragon, ~8.1 MB). Just copy it to Windows and run it,
 no installer needed.
 
 Windows needs the **WebView2 Runtime** installed (it ships with Windows 11 and
@@ -72,14 +74,16 @@ The runtime is ~180 MB and isn't bundled. If SmartScreen complains, click
 | Reload | `⌘R` | `Ctrl+R` |
 | Zoom in / out / reset | `⌘=` / `⌘-` / `⌘0` | `Ctrl+` / `Ctrl-` / `Ctrl+0` |
 | Lock now | "Lock now" button in Settings | `Ctrl+L` |
+| Check for updates | `⌘U` | `Ctrl+U` |
 | Quit | `⌘Q` | `Alt+F4` |
 
 On macOS, the red close button only hides the window — TwinChat keeps running
 in the background with its sessions alive. Click the Dock icon to bring it
 back, or use `⌘Q` to actually quit.
 
-Zoom, theme, Telegram variant, notifications, badge, privacy blur, and PIN are
-all in the Settings window.
+Zoom, theme, Telegram variant, notifications, badge, privacy blur, PIN, and the
+updater are all in the Settings window. Updates come from the public GitHub
+Releases page — the app never stores a token.
 
 ## Data and sessions
 
@@ -101,7 +105,7 @@ all in the Settings window.
   instead of an overlay icon.
 - Some web features (calls, certain Reels) still push you toward the official
   WhatsApp/Telegram apps.
-- No Linux support. No auto-update, start-at-login, or tray icon.
+- No Linux support. No start-at-login or tray icon.
 - Not affiliated with WhatsApp, Meta, or Telegram. Use it within their terms
   of service.
 - There's no `LICENSE` file yet. Add one before sharing the code publicly.
