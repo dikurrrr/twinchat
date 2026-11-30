@@ -215,6 +215,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
   func windowShouldClose(_ sender: NSWindow) -> Bool {
     cfg.save()
+    if cfg.closeBehavior == "quit" {
+      NSApp.terminate(nil)
+      return false
+    }
     window?.orderOut(nil)
     return false
   }
@@ -311,7 +315,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
   // MARK: - Pembaruan
 
   private func beginUpdateCheckOnLaunch() {
-    guard env["TWINCHAT_SNAPSHOT"] == nil else { return }
+    guard cfg.autoCheckUpdates, env["TWINCHAT_SNAPSHOT"] == nil else { return }
     Updater.check { [weak self] result in
       guard let self, case .success(let release) = result,
             let release, Updater.isNewer(release.tag) else { return }

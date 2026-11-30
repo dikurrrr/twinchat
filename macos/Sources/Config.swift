@@ -48,6 +48,8 @@ final class Config {
   var notifyTg = true
   var badge = true           // angka unread di ikon Dock
   var blur: [String: Bool] = [:]
+  var closeBehavior = "keep" // keep | quit (tombol merah)
+  var autoCheckUpdates = true
 
   // Kunci aplikasi (lihat Lock.swift).
   var lockEnabled = false
@@ -96,6 +98,8 @@ final class Config {
     notifyTg = flag("notifyTg", true)
     badge = flag("badge", true)
     for k in BLUR_KEYS { blur[k] = flag(k, false) }
+    closeBehavior = text("closeBehavior", ["keep", "quit"], "keep")
+    autoCheckUpdates = flag("autoCheckUpdates", true)
 
     lockEnabled = flag("lockEnabled", false)
     lockHash = obj["lockHash"] as? String ?? ""
@@ -120,6 +124,8 @@ final class Config {
     d["notifyTg"] = notifyTg
     d["badge"] = badge
     for k in BLUR_KEYS { d[k] = blur[k] ?? false }
+    d["closeBehavior"] = closeBehavior
+    d["autoCheckUpdates"] = autoCheckUpdates
     d["lockEnabled"] = lockEnabled
     d["lockHash"] = lockHash
     d["lockSalt"] = lockSalt

@@ -15,6 +15,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   private var zoomTg: NSSlider!
   private var zoomTgValue: NSTextField!
   private var variant: NSSegmentedControl!
+  private var closeBehavior: NSSegmentedControl!
+  private var autoCheck: NSSwitch!
   private var notifyWa: NSSwitch!
   private var notifyWb: NSSwitch!
   private var notifyTg: NSSwitch!
@@ -79,6 +81,9 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
     variant = NSSegmentedControl(labels: ["A", "K"], trackingMode: .selectOne,
                                  target: self, action: #selector(variantChanged(_:)))
+    closeBehavior = NSSegmentedControl(labels: ["Tetap jalan", "Keluar"], trackingMode: .selectOne,
+                                       target: self, action: #selector(closeBehaviorChanged(_:)))
+    autoCheck = toggle(true, #selector(autoCheckChanged(_:)), "Periksa otomatis saat dibuka")
 
     notifyWa = toggle(cfg.notifyWa, #selector(notifyChanged(_:)), "Notifikasi WhatsApp")
     notifyWb = toggle(cfg.notifyWb, #selector(notifyChanged(_:)), "Notifikasi Bisnis")
@@ -93,17 +98,17 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
     var privacyRows: [[NSView]] = []
     let blurNames = [
-      ("blurMessages", "Pesan"),
-      ("blurPreviews", "Pratinjau chat"),
-      ("blurNames", "Nama"),
-      ("blurPhotos", "Foto profil"),
-      ("blurMedia", "Media")
+      ("blurMessages", "Pesan", "message"),
+      ("blurPreviews", "Pratinjau chat", "list.bullet"),
+      ("blurNames", "Nama", "person.crop.circle"),
+      ("blurPhotos", "Foto profil", "person.circle"),
+      ("blurMedia", "Media", "photo")
     ]
     for (index, item) in blurNames.enumerated() {
       let sw = toggle(cfg.blur[item.0] ?? false, #selector(blurChanged(_:)), item.1)
       sw.tag = index
       blurSwitches[item.0] = sw
-      privacyRows.append([label(item.1), sw])
+      privacyRows.append([iconLabel(item.2, item.1), sw])
     }
 
     lockEnabled = toggle(cfg.lockEnabled, #selector(lockToggled(_:)), "Minta PIN saat dibuka")
@@ -136,31 +141,37 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     scroll.documentView = host
 
     let sections = NSStackView(views: [
-      section("Tampilan", [[label("Tema"), theme]]),
+      section("Tampilan", [
+        [iconLabel("circle.lefthalf.filled", "Tema"), theme]
+      ]),
       section("Layanan", [
-        [label("Zoom WhatsApp"), sliderRow(zoomWa, zoomWaValue)],
-        [label("Zoom Bisnis"), sliderRow(zoomWb, zoomWbValue)],
-        [label("Zoom Telegram"), sliderRow(zoomTg, zoomTgValue)],
-        [label("Telegram versi"), variant],
+        [iconLabel("message.circle.fill", "Zoom WhatsApp", tint: .systemGreen), sliderRow(zoomWa, zoomWaValue)],
+        [iconLabel("briefcase.fill", "Zoom Bisnis", tint: .systemGreen), sliderRow(zoomWb, zoomWbValue)],
+        [iconLabel("paperplane.fill", "Zoom Telegram", tint: .systemBlue), sliderRow(zoomTg, zoomTgValue)],
+        [iconLabel("paperplane", "Versi Telegram", tint: .systemBlue), variant],
         [label(""), row(reload, logout)]
       ]),
-      section("Notifikasi", [
-        [label("Notifikasi WhatsApp"), notifyWa],
-        [label("Notifikasi Bisnis"), notifyWb],
-        [label("Notifikasi Telegram"), notifyTg],
-        [label("Angka di ikon Dock"), badge]
+      section("Umum", [
+        [iconLabel("xmark.circle", "Saat ditutup"), closeBehavior],
+        [iconLabel("arrow.triangle.2.circlepath", "Periksa otomatis"), autoCheck]
       ]),
-      section("Privasi", privacyRows + [[label(""), note("Kabur sampai kursor diarahkan.")]]),
+      section("Notifikasi", [
+        [iconLabel("message.circle.fill", "Notifikasi WhatsApp", tint: .systemGreen), notifyWa],
+        [iconLabel("briefcase.fill", "Notifikasi Bisnis", tint: .systemGreen), notifyWb],
+        [iconLabel("paperplane.fill", "Notifikasi Telegram", tint: .systemBlue), notifyTg],
+        [iconLabel("app.badge", "Angka di ikon Dock", tint: .controlAccentColor), badge]
+      ]),
+      section("Privasi", privacyRows + [[note("Kabur sampai kursor diarahkan.")]]),
       section("Kunci aplikasi", [
-        [label("Minta PIN saat dibuka"), lockEnabled],
+        [iconLabel("lock", "Minta PIN saat dibuka"), lockEnabled],
         [label(""), row(pinButton, lockNow)],
-        [label("Kunci setelah"), lockAfter],
-        [label("Sentuh ID"), lockBio]
+        [iconLabel("timer", "Kunci setelah"), lockAfter],
+        [iconLabel("touchid", "Sentuh ID"), lockBio]
       ]),
       section("Pembaruan", [
         [label(""), row(updateButton, installButton)],
-        [label("Status"), updateStatus],
-        [label(""), note("Versi \(version). Pembaruan diunduh dari GitHub Releases.")]
+        [iconLabel("clock", "Status"), updateStatus],
+        [note("Versi \(version). Pembaruan diunduh dari GitHub Releases.")]
       ])
     ])
     sections.orientation = .vertical
@@ -204,6 +215,21 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     l.alignment = .left
     l.setContentHuggingPriority(.defaultHigh, for: .horizontal)
     return l
+  }
+
+  private func iconLabel(_ icon: String, _ text: String, tint: NSColor? = nil) -> NSView {
+    let img = NSImage(systemSymbolName: icon, accessibilityDescription: nil)?
+      .withSymbolConfiguration(.init(pointSize: 14, weight: .regular)) ?? NSImage()
+    let iv = NSImageView(image: img)
+    iv.contentTintColor = tint ?? .secondaryLabelColor
+    iv.imageScaling = .scaleProportionallyDown
+    iv.setContentHuggingPriority(.required, for: .horizontal)
+    iv.frame = NSRect(x: 0, y: 0, width: 20, height: 20)
+    let s = NSStackView(views: [iv, label(text)])
+    s.orientation = .horizontal
+    s.spacing = 10
+    s.alignment = .centerY
+    return s
   }
 
   private func note(_ text: String) -> NSTextField {
@@ -268,28 +294,49 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   }
 
   private func section(_ title: String, _ rows: [[NSView]]) -> NSView {
-    let grid = NSGridView(views: rows)
-    grid.rowSpacing = 9
-    grid.columnSpacing = 14
-    grid.column(at: 0).xPlacement = .leading
-    grid.column(at: 0).width = 190
-    grid.column(at: 1).xPlacement = .leading
-    grid.column(at: 1).width = 380
-
     let header = NSTextField(labelWithString: title)
     header.font = .systemFont(ofSize: 12, weight: .semibold)
     header.textColor = .secondaryLabelColor
 
-    let separator = NSView()
-    separator.wantsLayer = true
-    separator.layer?.backgroundColor = NSColor.separatorColor.cgColor
+    let inner = NSStackView()
+    inner.orientation = .vertical
+    inner.alignment = .leading
+    inner.spacing = 0
+    for (i, cells) in rows.enumerated() {
+      var views = cells
+      if cells.count >= 2 {
+        let spacer = NSView()
+        spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        views = [cells[0], spacer] + Array(cells.dropFirst())
+      }
+      let r = NSStackView(views: views)
+      r.orientation = .horizontal
+      r.spacing = 14
+      r.alignment = .centerY
+      r.edgeInsets = NSEdgeInsets(top: 10, left: 14, bottom: 10, right: 14)
+      r.widthAnchor.constraint(equalToConstant: 568).isActive = true
+      inner.addArrangedSubview(r)
+      if i < rows.count - 1 {
+        let separator = NSBox()
+        separator.boxType = .separator
+        separator.widthAnchor.constraint(equalToConstant: 568).isActive = true
+        inner.addArrangedSubview(separator)
+      }
+    }
 
-    let stack = NSStackView(views: [header, separator, grid])
+    let box = NSBox()
+    box.boxType = .custom
+    box.fillColor = .controlBackgroundColor
+    box.borderColor = .separatorColor
+    box.borderWidth = 1
+    box.cornerRadius = 10
+    box.contentViewMargins = NSSize(width: 0, height: 0)
+    box.contentView = inner
+
+    let stack = NSStackView(views: [header, box])
     stack.orientation = .vertical
     stack.alignment = .leading
-    stack.spacing = 9
-    separator.heightAnchor.constraint(equalToConstant: 1).isActive = true
-    separator.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+    stack.spacing = 8
     return stack
   }
 
@@ -307,6 +354,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     zoomTgValue.stringValue = "\(cfg.zoomTg)%"
 
     variant.selectedSegment = cfg.telegram == "k" ? 1 : 0
+    closeBehavior.selectedSegment = cfg.closeBehavior == "quit" ? 1 : 0
+    autoCheck.state = cfg.autoCheckUpdates ? .on : .off
     notifyWa.state = cfg.notifyWa ? .on : .off
     notifyWb.state = cfg.notifyWb ? .on : .off
     notifyTg.state = cfg.notifyTg ? .on : .off
@@ -353,6 +402,16 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
   @objc private func variantChanged(_ sender: NSSegmentedControl) {
     app?.changeTelegram(sender.selectedSegment == 1 ? "k" : "a")
+  }
+
+  @objc private func closeBehaviorChanged(_ sender: NSSegmentedControl) {
+    cfg.closeBehavior = sender.selectedSegment == 1 ? "quit" : "keep"
+    cfg.save()
+  }
+
+  @objc private func autoCheckChanged(_ sender: NSSwitch) {
+    cfg.autoCheckUpdates = sender.state == .on
+    cfg.save()
   }
 
   @objc private func notifyChanged(_ sender: NSSwitch) {
