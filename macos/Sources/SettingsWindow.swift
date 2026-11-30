@@ -33,7 +33,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
   init(app: AppDelegate) {
     self.app = app
-    self.window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 650),
+    self.window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 720),
                            styleMask: [.titled, .closable],
                            backing: .buffered, defer: false)
     super.init()
@@ -88,8 +88,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     notifyTg.tag = 2
     badge = toggle(cfg.badge, #selector(badgeChanged(_:)), "Angka di ikon Dock")
 
-    let reload = flatButton("Muat ulang semua layanan", #selector(reloadTapped))
-    let logout = flatButton("Keluar dari semua layanan…", #selector(logoutTapped))
+    let reload = flatButton("Muat ulang semua", #selector(reloadTapped))
+    let logout = flatButton("Keluar dari semua…", #selector(logoutTapped))
 
     var privacyRows: [[NSView]] = []
     let blurNames = [
@@ -138,9 +138,9 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     let sections = NSStackView(views: [
       section("Tampilan", [[label("Tema"), theme]]),
       section("Layanan", [
-        [label("Zoom WhatsApp"), row(zoomWa, zoomWaValue)],
-        [label("Zoom Bisnis"), row(zoomWb, zoomWbValue)],
-        [label("Zoom Telegram"), row(zoomTg, zoomTgValue)],
+        [label("Zoom WhatsApp"), sliderRow(zoomWa, zoomWaValue)],
+        [label("Zoom Bisnis"), sliderRow(zoomWb, zoomWbValue)],
+        [label("Zoom Telegram"), sliderRow(zoomTg, zoomTgValue)],
         [label("Telegram versi"), variant],
         [label(""), row(reload, logout)]
       ]),
@@ -165,7 +165,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     ])
     sections.orientation = .vertical
     sections.alignment = .leading
-    sections.spacing = 18
+    sections.spacing = 16
     sections.translatesAutoresizingMaskIntoConstraints = false
 
     let footer = NSTextField(labelWithString: "TwinChat \(version) · pengaturan tersimpan otomatis")
@@ -175,7 +175,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     let stack = NSStackView(views: [sections, footer])
     stack.orientation = .vertical
     stack.alignment = .leading
-    stack.spacing = 18
+    stack.spacing = 16
     stack.translatesAutoresizingMaskIntoConstraints = false
     host.addSubview(stack)
 
@@ -201,7 +201,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
   private func label(_ text: String) -> NSTextField {
     let l = NSTextField(labelWithString: text)
-    l.alignment = .right
+    l.alignment = .left
+    l.setContentHuggingPriority(.defaultHigh, for: .horizontal)
     return l
   }
 
@@ -223,12 +224,22 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
   private func flatButton(_ title: String, _ action: Selector) -> NSButton {
     let b = NSButton(title: title, target: self, action: action)
-    b.bezelStyle = .inline
-    b.isBordered = false
-    b.font = .systemFont(ofSize: 13, weight: .medium)
-    b.contentTintColor = .controlAccentColor
+    b.bezelStyle = .rounded
+    b.font = .systemFont(ofSize: 12)
+    b.contentTintColor = .labelColor
+    b.setContentHuggingPriority(.defaultHigh, for: .horizontal)
     b.setAccessibilityLabel(title)
     return b
+  }
+
+  private func sliderRow(_ slider: NSSlider, _ value: NSTextField) -> NSView {
+    slider.widthAnchor.constraint(equalToConstant: 300).isActive = true
+    value.setContentHuggingPriority(.defaultHigh, for: .horizontal)
+    let s = NSStackView(views: [slider, value])
+    s.orientation = .horizontal
+    s.spacing = 12
+    s.distribution = .fill
+    return s
   }
 
   private func announce(_ text: String) {
@@ -252,25 +263,33 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   private func row(_ views: NSView...) -> NSStackView {
     let s = NSStackView(views: views)
     s.orientation = .horizontal
-    s.spacing = 8
+    s.spacing = 12
     return s
   }
 
   private func section(_ title: String, _ rows: [[NSView]]) -> NSView {
     let grid = NSGridView(views: rows)
     grid.rowSpacing = 9
-    grid.columnSpacing = 12
-    grid.column(at: 0).xPlacement = .trailing
-    grid.column(at: 0).width = 150
+    grid.columnSpacing = 14
+    grid.column(at: 0).xPlacement = .leading
+    grid.column(at: 0).width = 190
+    grid.column(at: 1).xPlacement = .leading
+    grid.column(at: 1).width = 380
 
     let header = NSTextField(labelWithString: title)
     header.font = .systemFont(ofSize: 12, weight: .semibold)
     header.textColor = .secondaryLabelColor
 
-    let stack = NSStackView(views: [header, grid])
+    let separator = NSView()
+    separator.wantsLayer = true
+    separator.layer?.backgroundColor = NSColor.separatorColor.cgColor
+
+    let stack = NSStackView(views: [header, separator, grid])
     stack.orientation = .vertical
     stack.alignment = .leading
-    stack.spacing = 8
+    stack.spacing = 9
+    separator.heightAnchor.constraint(equalToConstant: 1).isActive = true
+    separator.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
     return stack
   }
 
