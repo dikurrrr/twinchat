@@ -5,9 +5,33 @@ package main
 // Skrip yang disuntikkan ke WhatsApp/Telegram. Disalin perilakunya dari
 // versi macOS: notifikasi, privasi, zoom, badge unread, dan tautan luar.
 
+// bridgeGuard membungkus kanal pesan WebView2 sebelum skrip binding dipasang.
+// Binding pustaka tidak memeriksa asal pengirim, jadi penolakan dilakukan di
+// sini: hanya frame utama pada origin layanan yang boleh memanggil binding.
+const bridgeGuard = `
+(function () {
+  var allowed = ['https://web.whatsapp.com', 'https://web.telegram.org'];
+  function permitted() {
+    return window.top === window && allowed.indexOf(location.origin) >= 0;
+  }
+  function wrap(obj, name) {
+    if (!obj || typeof obj[name] !== 'function') return;
+    var original = obj[name];
+    obj[name] = function () {
+      if (!permitted()) return;
+      return original.apply(obj, arguments);
+    };
+  }
+  wrap(window.chrome && window.chrome.webview, 'postMessage');
+  wrap(window.external, 'invoke');
+})();
+`
+
 const serviceScript = `
 (function () {
   var SVC = '__SVC__';
+  if (window.top !== window) return;
+
   function call(name) {
     var args = [].slice.call(arguments, 1);
     try { if (typeof window[name] === 'function') window[name].apply(null, args); } catch (e) {}
@@ -58,8 +82,6 @@ const serviceScript = `
       return query(desc);
     };
   }
-
-  if (window.top !== window) return;
 
   // ---- privasi ------------------------------------------------------------
   var BLUR = {

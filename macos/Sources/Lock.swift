@@ -67,6 +67,10 @@ enum Pin {
   }
 
   // ---- dialog "buat PIN" -------------------------------------------------
+  static func askCurrent() -> String? {
+    ask("PIN saat ini", "Masukkan PIN yang sedang aktif untuk menggantinya.")
+  }
+
   // Dua langkah: masukkan PIN, lalu ulangi. Nil dibatalkan.
   static func askNewPin() -> String? {
     guard var first = ask("Buat PIN", "4–8 angka. PIN ini dipakai untuk membuka TwinChat.") else {

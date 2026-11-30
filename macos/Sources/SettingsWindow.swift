@@ -365,13 +365,15 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
       sw.state = (cfg.blur[key] ?? false) ? .on : .off
     }
 
+    let appLocked = app?.isLocked ?? false
     lockEnabled.state = cfg.lockEnabled ? .on : .off
     pinButton.title = cfg.lockHash.isEmpty ? "Buat PIN…" : "Ganti PIN…"
     lockAfter.selectItem(at: [0, 1, 5, 15].firstIndex(of: cfg.lockAfter) ?? 2)
     lockBio.state = cfg.lockBiometric ? .on : .off
-    lockBio.isEnabled = Pin.biometricAvailable() && cfg.lockEnabled
-    lockAfter.isEnabled = cfg.lockEnabled
-    pinButton.isEnabled = true
+    lockEnabled.isEnabled = !appLocked
+    pinButton.isEnabled = !appLocked
+    lockBio.isEnabled = Pin.biometricAvailable() && cfg.lockEnabled && !appLocked
+    lockAfter.isEnabled = cfg.lockEnabled && !appLocked
 
     if let release = app?.updateAvailableRelease {
       pendingRelease = release
@@ -436,16 +438,19 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   }
 
   @objc private func lockToggled(_ sender: NSSwitch) {
+    guard !(app?.isLocked ?? false) else { refresh(); return }
     cfg.lockEnabled = sender.state == .on
     cfg.save()
     app?.lockConfigurationChanged()
   }
 
   @objc private func pinTapped() {
+    guard !(app?.isLocked ?? false) else { return }
     app?.setNewPin()
   }
 
   @objc private func lockAfterChanged(_ sender: NSPopUpButton) {
+    guard !(app?.isLocked ?? false) else { refresh(); return }
     let values = [0, 1, 5, 15]
     let index = sender.indexOfSelectedItem
     guard index >= 0, index < values.count else { return }
@@ -454,6 +459,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   }
 
   @objc private func lockBioChanged(_ sender: NSSwitch) {
+    guard !(app?.isLocked ?? false) else { refresh(); return }
     cfg.lockBiometric = sender.state == .on
     cfg.save()
   }

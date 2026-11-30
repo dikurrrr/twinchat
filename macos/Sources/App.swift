@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
   private var lockView: LockView?
   private var locked = false
+  var isLocked: Bool { locked }
   private var leftAt: Date?
   private var wrongPins = 0
   private var blockedUntil: Date?
@@ -205,10 +206,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     let controller = WKUserContentController()
     controller.addUserScript(WKUserScript(source: Injected.bridge,
                                           injectionTime: .atDocumentStart,
-                                          forMainFrameOnly: false))
+                                          forMainFrameOnly: true))
     controller.addUserScript(WKUserScript(source: Injected.service(kind.rawValue),
                                           injectionTime: .atDocumentStart,
-                                          forMainFrameOnly: false))
+                                          forMainFrameOnly: true))
     controller.add(self, name: "twinc")
     return controller
   }
@@ -473,6 +474,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
   // MARK: - Pengaturan
 
   @objc func openSettings() {
+    guard !locked else { return }
     if settingsWindow == nil { settingsWindow = SettingsWindow(app: self) }
     settingsWindow?.show()
   }
@@ -524,6 +526,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
   }
 
   func setNewPin() {
+    if !cfg.lockHash.isEmpty {
+      guard let current = Pin.askCurrent(),
+            Pin.verify(current, hash: cfg.lockHash, salt: cfg.lockSalt) else {
+        let alert = NSAlert()
+        alert.messageText = "PIN salah"
+        alert.informativeText = "PIN lama harus benar sebelum diganti."
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
+        return
+      }
+    }
     guard let pin = Pin.askNewPin(), let made = Pin.make(pin) else { return }
     cfg.lockHash = made.hash
     cfg.lockSalt = made.salt
@@ -551,6 +564,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     window.contentView?.addSubview(view)
     lockView = view
     view.focus()
+    settingsWindow?.refresh()
     dlog("terkunci")
 
     if cfg.lockBiometric && Pin.biometricAvailable() {
@@ -566,6 +580,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     lockView = nil
     pane.isHidden = false
     window.makeFirstResponder(services[cfg.active]?.view)
+    settingsWindow?.refresh()
     dlog("terbuka")
   }
 
@@ -628,9 +643,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
   private func post(_ title: String, _ body: String, service id: String?) {
     guard notificationsReady else { return }
+    var shownTitle = title
+    var shownBody = body
+    if locked {
+      shownTitle = id.flatMap(ServiceKind.init(rawValue:))?.title ?? "TwinChat"
+      shownBody = "Ada pesan baru."
+    }
+    if shownBody.count > 300 { shownBody = String(shownBody.prefix(300)) + "…" }
     let content = UNMutableNotificationContent()
-    content.title = title
-    content.body = body
+    content.title = shownTitle
+    content.body = shownBody
     if let id { content.userInfo = ["service": id] }
     UNUserNotificationCenter.current().add(
       UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
@@ -677,11 +699,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
   func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
     guard message.name == "twinc",
+          message.frameInfo.isMainFrame,
           let raw = message.body as? String,
           let msg = parseJSON(raw),
           let type = msg["type"] as? String,
           let webView = message.webView,
-          let kind = kind(of: webView) else { return }
+          let kind = kind(of: webView),
+          isTrustedOrigin(message.frameInfo.securityOrigin, for: kind) else { return }
 
     switch type {
     case "notify":
@@ -697,6 +721,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
       return ServiceKind(rawValue: id)
     }
     return nil
+  }
+
+  private func isTrustedOrigin(_ origin: WKSecurityOrigin?, for kind: ServiceKind) -> Bool {
+    guard let origin, ["https", "wss"].contains(origin.protocol.lowercased()) else { return false }
+    let host = origin.host.lowercased()
+    switch kind {
+    case .whatsapp, .whatsappBusiness: return host == "web.whatsapp.com"
+    case .telegram: return host == "web.telegram.org"
+    }
   }
 
   // MARK: - Navigasi

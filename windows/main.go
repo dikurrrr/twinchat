@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"unsafe"
 
 	webview2 "github.com/jchv/go-webview2"
@@ -156,7 +157,7 @@ var (
 	mainView     webview2.WebView
 	settingsView webview2.WebView
 	lockView     webview2.WebView
-	locked       bool
+	locked       atomic.Bool
 )
 
 var definitions = []struct {
@@ -600,6 +601,7 @@ func main() {
 		procSetParent.Call(s.hwnd, host)
 
 		key := d.key
+		v.Init(bridgeGuard)
 		_ = v.Bind("twinBadge", func(n int) {
 			s.badge = n
 			updateTitle()

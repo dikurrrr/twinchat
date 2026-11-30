@@ -78,7 +78,7 @@ func initLock() {
 }
 
 func showLock() {
-	if lockView == nil || locked {
+	if lockView == nil || locked.Load() {
 		return
 	}
 	var r rect
@@ -92,14 +92,14 @@ func showLock() {
 	procEnableWindow.Call(host, 0)
 	procShowWindow.Call(hwnd, swShow)
 	lockView.Eval("clearPin()")
-	locked = true
+	locked.Store(true)
 }
 
 func hideLock() {
 	if lockView == nil {
 		return
 	}
-	locked = false
+	locked.Store(false)
 	procEnableWindow.Call(host, 1)
 	procShowWindow.Call(uintptr(lockView.Window()), swHide)
 }
@@ -117,7 +117,7 @@ func watchIdle() {
 		idle := uint32(now) - info.DwTime
 		if uint64(idle) >= uint64(cfg.LockAfter)*60*1000 && mainView != nil {
 			mainView.Dispatch(func() {
-				if !locked {
+				if !locked.Load() {
 					showLock()
 				}
 			})

@@ -10,6 +10,9 @@ TwinChat v0.3.0 — a cleaner Settings window on both platforms, plus a macOS di
   announcements for update checks and PIN errors, visible keyboard focus, and
   confirmation before logging out of every service.
 - **Clearer errors.** Update failures now tell you what to try next.
+- **Security hardening.** The macOS PIN lock can no longer be bypassed through
+  Settings, native bridges are bound to their trusted origins, notifications are
+  redacted while locked, and external links are limited to http(s) URLs.
 - **macOS disk image.** This release adds `TwinChat-macOS-universal.dmg` — open it
   and drag TwinChat to Applications. The plain `.zip` is still provided.
 
