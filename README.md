@@ -116,6 +116,11 @@ Releases page — the app never stores a token.
   of service.
 - There's no `LICENSE` file yet. Add one before sharing the code publicly.
 
+## Credits
+
+The Windows build uses [jchv/go-webview2](https://github.com/jchv/go-webview2)
+for its WebView2 bindings. Thanks to the project and its contributors.
+
 ## Project layout
 
 ```text
