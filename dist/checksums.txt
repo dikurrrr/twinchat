@@ -1,0 +1,4 @@
+3a74f7415fd19e2f6992b07f27aa3a4c0442c42f45eee1eaa322a170ac2e5b74  TwinChat-Windows.zip
+f8edffef9b1389a75ec782d9e30610ad32cda00269f585f0a012d2b18f168084  TwinChat-macOS-universal.zip
+e046edfe82b6a71038f53780bcfabfcda9630fe712c700a57130108216ef28e0  TwinChat-Windows-arm64.exe
+0b43ce88a22d660a117ba311109b87423f6fcd8aead6786ca437528f52b0e505  TwinChat-Windows-x64.exe
