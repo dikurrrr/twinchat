@@ -60,14 +60,17 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
     zoomWa = NSSlider(value: Double(cfg.zoomWa), minValue: 50, maxValue: 200,
                       target: self, action: #selector(zoomChanged(_:)))
+    zoomWa.setAccessibilityLabel("Zoom WhatsApp")
     zoomWa.tag = 0
     zoomWa.isContinuous = true
     zoomWb = NSSlider(value: Double(cfg.zoomWb), minValue: 50, maxValue: 200,
                       target: self, action: #selector(zoomChanged(_:)))
+    zoomWb.setAccessibilityLabel("Zoom Bisnis")
     zoomWb.tag = 1
     zoomWb.isContinuous = true
     zoomTg = NSSlider(value: Double(cfg.zoomTg), minValue: 50, maxValue: 200,
                       target: self, action: #selector(zoomChanged(_:)))
+    zoomTg.setAccessibilityLabel("Zoom Telegram")
     zoomTg.tag = 2
     zoomTg.isContinuous = true
     zoomWaValue = valueLabel()
@@ -77,18 +80,16 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     variant = NSSegmentedControl(labels: ["A", "K"], trackingMode: .selectOne,
                                  target: self, action: #selector(variantChanged(_:)))
 
-    notifyWa = toggle(cfg.notifyWa, #selector(notifyChanged(_:)))
-    notifyWb = toggle(cfg.notifyWb, #selector(notifyChanged(_:)))
-    notifyTg = toggle(cfg.notifyTg, #selector(notifyChanged(_:)))
+    notifyWa = toggle(cfg.notifyWa, #selector(notifyChanged(_:)), "Notifikasi WhatsApp")
+    notifyWb = toggle(cfg.notifyWb, #selector(notifyChanged(_:)), "Notifikasi Bisnis")
+    notifyTg = toggle(cfg.notifyTg, #selector(notifyChanged(_:)), "Notifikasi Telegram")
     notifyWa.tag = 0
     notifyWb.tag = 1
     notifyTg.tag = 2
-    badge = toggle(cfg.badge, #selector(badgeChanged(_:)))
+    badge = toggle(cfg.badge, #selector(badgeChanged(_:)), "Angka di ikon Dock")
 
-    let reload = NSButton(title: "Muat ulang semua layanan", target: self, action: #selector(reloadTapped))
-    reload.bezelStyle = .rounded
-    let logout = NSButton(title: "Keluar dari semua layanan…", target: self, action: #selector(logoutTapped))
-    logout.bezelStyle = .rounded
+    let reload = flatButton("Muat ulang semua layanan", #selector(reloadTapped))
+    let logout = flatButton("Keluar dari semua layanan…", #selector(logoutTapped))
 
     var privacyRows: [[NSView]] = []
     let blurNames = [
@@ -99,31 +100,30 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
       ("blurMedia", "Media")
     ]
     for (index, item) in blurNames.enumerated() {
-      let sw = toggle(cfg.blur[item.0] ?? false, #selector(blurChanged(_:)))
+      let sw = toggle(cfg.blur[item.0] ?? false, #selector(blurChanged(_:)), item.1)
       sw.tag = index
       blurSwitches[item.0] = sw
       privacyRows.append([label(item.1), sw])
     }
 
-    lockEnabled = toggle(cfg.lockEnabled, #selector(lockToggled(_:)))
-    pinButton = NSButton(title: "Buat PIN…", target: self, action: #selector(pinTapped))
-    pinButton.bezelStyle = .rounded
+    lockEnabled = toggle(cfg.lockEnabled, #selector(lockToggled(_:)), "Minta PIN saat dibuka")
+    pinButton = flatButton("Buat PIN…", #selector(pinTapped))
 
     lockAfter = NSPopUpButton(frame: .zero, pullsDown: false)
     lockAfter.addItems(withTitles: ["Hanya saat mulai", "Setelah 1 menit", "Setelah 5 menit", "Setelah 15 menit"])
     lockAfter.target = self
     lockAfter.action = #selector(lockAfterChanged(_:))
 
-    lockBio = toggle(cfg.lockBiometric, #selector(lockBioChanged(_:)))
-    let lockNow = NSButton(title: "Kunci sekarang", target: self, action: #selector(lockNowTapped))
-    lockNow.bezelStyle = .rounded
+    lockBio = toggle(cfg.lockBiometric, #selector(lockBioChanged(_:)), "Sentuh ID")
+    let lockNow = flatButton("Kunci sekarang", #selector(lockNowTapped))
 
-    updateButton = NSButton(title: "Periksa Pembaruan", target: self, action: #selector(updateTapped))
-    updateButton.bezelStyle = .rounded
-    installButton = NSButton(title: "Pasang Sekarang", target: self, action: #selector(installTapped))
-    installButton.bezelStyle = .rounded
+    updateButton = flatButton("Periksa Pembaruan", #selector(updateTapped))
+    installButton = flatButton("Pasang Sekarang", #selector(installTapped))
     installButton.isHidden = true
     updateStatus = label("")
+    updateStatus.lineBreakMode = .byWordWrapping
+    updateStatus.cell?.wraps = true
+    updateStatus.cell?.isScrollable = false
 
     let scroll = NSScrollView()
     scroll.hasVerticalScroller = true
@@ -165,10 +165,10 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     ])
     sections.orientation = .vertical
     sections.alignment = .leading
-    sections.spacing = 22
+    sections.spacing = 18
     sections.translatesAutoresizingMaskIntoConstraints = false
 
-    let footer = NSTextField(labelWithString: "TwinChat \(version)  ·  pengaturan tersimpan otomatis")
+    let footer = NSTextField(labelWithString: "TwinChat \(version) · pengaturan tersimpan otomatis")
     footer.font = .systemFont(ofSize: 11)
     footer.textColor = .tertiaryLabelColor
 
@@ -212,12 +212,33 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     return l
   }
 
-  private func toggle(_ on: Bool, _ action: Selector) -> NSSwitch {
+  private func toggle(_ on: Bool, _ action: Selector, _ accessibility: String? = nil) -> NSSwitch {
     let s = NSSwitch()
     s.state = on ? .on : .off
     s.target = self
     s.action = action
+    s.setAccessibilityLabel(accessibility)
     return s
+  }
+
+  private func flatButton(_ title: String, _ action: Selector) -> NSButton {
+    let b = NSButton(title: title, target: self, action: action)
+    b.bezelStyle = .inline
+    b.isBordered = false
+    b.font = .systemFont(ofSize: 13, weight: .medium)
+    b.contentTintColor = .controlAccentColor
+    b.setAccessibilityLabel(title)
+    return b
+  }
+
+  private func announce(_ text: String) {
+    NSAccessibility.post(element: NSApplication.shared, notification: .announcementRequested,
+                         userInfo: [NSAccessibility.NotificationUserInfoKey.announcement: text])
+  }
+
+  private func setUpdateStatus(_ text: String) {
+    updateStatus.stringValue = text
+    announce(text)
   }
 
   private func valueLabel() -> NSTextField {
@@ -242,8 +263,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     grid.column(at: 0).xPlacement = .trailing
     grid.column(at: 0).width = 150
 
-    let header = NSTextField(labelWithString: title.uppercased())
-    header.font = .systemFont(ofSize: 11, weight: .semibold)
+    let header = NSTextField(labelWithString: title)
+    header.font = .systemFont(ofSize: 12, weight: .semibold)
     header.textColor = .secondaryLabelColor
 
     let stack = NSStackView(views: [header, grid])
@@ -286,7 +307,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
     if let release = app?.updateAvailableRelease {
       pendingRelease = release
-      updateStatus.stringValue = "Versi \(release.tag) tersedia."
+      setUpdateStatus("Versi \(release.tag) tersedia.")
       installButton.isHidden = false
     }
   }
@@ -368,11 +389,17 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   }
 
   @objc private func logoutTapped() {
-    app?.logoutAll()
+    let alert = NSAlert()
+    alert.messageText = "Keluar dari semua layanan?"
+    alert.informativeText = "Sesi WhatsApp, WhatsApp Business, dan Telegram akan dihapus. Kamu perlu login lagi."
+    alert.alertStyle = .warning
+    alert.addButton(withTitle: "Keluar")
+    alert.addButton(withTitle: "Batal")
+    if alert.runModal() == .alertFirstButtonReturn { app?.logoutAll() }
   }
 
   func checkForUpdates() {
-    updateStatus.stringValue = "Memeriksa…"
+    setUpdateStatus("Memeriksa…")
     installButton.isHidden = true
     Updater.check { [weak self] result in
       DispatchQueue.main.async {
@@ -380,14 +407,14 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         switch result {
         case .success(let release):
           guard let release, Updater.isNewer(release.tag) else {
-            self.updateStatus.stringValue = "Sudah versi terbaru."
+            self.setUpdateStatus("Sudah versi terbaru.")
             return
           }
           self.pendingRelease = release
-          self.updateStatus.stringValue = "Versi \(release.tag) tersedia."
+          self.setUpdateStatus("Versi \(release.tag) tersedia.")
           self.installButton.isHidden = false
         case .failure(let error):
-          self.updateStatus.stringValue = "Gagal cek: \(error.localizedDescription)"
+          self.setUpdateStatus("Gagal cek: \(error.localizedDescription). Periksa koneksi lalu coba lagi.")
         }
       }
     }
@@ -399,7 +426,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
   @objc private func installTapped() {
     guard let release = pendingRelease else { return }
-    updateStatus.stringValue = "Mengunduh dan memasang…"
+    setUpdateStatus("Mengunduh dan memasang…")
     updateButton.isEnabled = false
     installButton.isEnabled = false
     Updater.downloadAndInstall(release) { [weak self] error in
@@ -408,7 +435,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         self.updateButton.isEnabled = true
         self.installButton.isEnabled = true
         if let error {
-          self.updateStatus.stringValue = "Gagal: \(error.localizedDescription)"
+          self.setUpdateStatus("Gagal: \(error.localizedDescription). Coba lagi dari Pengaturan.")
         }
       }
     }

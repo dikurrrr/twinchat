@@ -197,77 +197,113 @@ func applyZoomByKey(key string) {
 	}
 }
 
-const settingsHTML = `<!doctype html><html lang="id"><head><meta charset="utf-8">
+const settingsHTML = `<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#171819">
 <style>
-:root { color-scheme: dark; font-family: -apple-system,"Segoe UI",sans-serif; }
-body { margin:0; padding:18px 22px 30px; background:#1e1e1e; color:#eee; font-size:13px; }
-h2 { margin:0 0 14px; font-size:18px; }
-h3 { margin:18px 0 8px; font-size:13px; color:#8fd3c4; border-bottom:1px solid #333; padding-bottom:5px; }
-.row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:8px 0; }
-.row label { flex:1; }
-select,input[type=password],input[type=number] { background:#2c2c2c; color:#eee; border:1px solid #444; border-radius:5px; padding:5px 8px; }
-input[type=range] { width:230px; }
-button { background:#2f6f62; color:white; border:0; border-radius:6px; padding:7px 14px; cursor:pointer; }
-button.secondary { background:#3a3a3a; }
-button.danger { background:#7d3535; }
-.val { width:48px; text-align:right; color:#9dd; }
-.note { color:#aaa; line-height:1.5; }
-#msg { color:#8fd3c4; min-height:18px; }
-.grid { display:grid; grid-template-columns:1fr 1fr; gap:6px 16px; }
-</style></head><body>
-<h2>Pengaturan TwinChat</h2>
-<div id="msg"></div>
+:root {
+  color-scheme: dark;
+  --bg:#171819; --surface:#232529; --line:#34363b;
+  --text:#f2f2f3; --muted:#a1a3a9; --accent:#8fd3c4; --danger:#ef9a9a;
+  font-family:"Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:20px 24px 28px;background:var(--bg);color:var(--text);font-size:13px;line-height:1.45;overflow-x:hidden}
+h1{margin:0 0 16px;font-size:19px;font-weight:600;text-wrap:balance}
+h2{margin:22px 0 10px;font-size:12px;font-weight:600;color:var(--muted);text-wrap:balance}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 14px;margin:7px 0}
+.row>label,.row>.label{min-width:0;overflow-wrap:break-word}
+.controls{display:flex;align-items:center;gap:8px;min-width:0}
+select,.pin-input{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font:inherit;min-width:0}
+.pin-input{width:170px}
+input[type=range]{width:190px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;margin:0}
+button{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px 13px;font:inherit;cursor:pointer}
+button:hover:not(:disabled){background:#2d3035;border-color:#4b4e55}
+button:active:not(:disabled){background:#282b2f}
+button.primary{background:#2f6f62;border-color:#2f6f62;color:#fff}
+button.primary:hover:not(:disabled){background:#3a8273}
+button.danger{color:var(--danger)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+.checks label{display:flex;align-items:center;gap:8px;min-width:0;cursor:pointer}
+.val{min-width:44px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+.note,.status{color:var(--muted);overflow-wrap:break-word}
+.status{min-height:18px}
+.hint{margin:0 0 8px}
+#msg{color:var(--accent);min-height:18px;overflow-wrap:break-word}
+.error{display:block;min-height:16px;color:var(--danger);overflow-wrap:break-word}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.footer{margin-top:22px;font-size:11px;color:#74767d}
+@media (prefers-reduced-motion:no-preference){button{transition:background-color 120ms,border-color 120ms}}
+</style>
+</head><body>
+<h1>Pengaturan TwinChat</h1>
+<div id="msg" role="status" aria-live="polite"></div>
 
-<h3>Tampilan</h3>
-<div class="row"><label for="theme">Tema</label><select id="theme">
+<h2>Tampilan</h2>
+<div class="row"><label for="theme">Tema</label><select id="theme" name="theme">
 <option value="system">Sistem</option><option value="light">Terang</option><option value="dark">Gelap</option>
 </select></div>
-<div class="row"><label for="tg">Telegram Web</label><select id="tg">
+<div class="row"><label for="tg">Telegram Web</label><select id="tg" name="telegram">
 <option value="a">A</option><option value="k">K</option>
 </select></div>
 
-<h3>Zoom per layanan</h3>
-<div class="row"><label>WhatsApp</label><input type="range" id="zoom-wa" min="50" max="200" step="10"><span class="val" id="zoom-wa-v"></span></div>
-<div class="row"><label>Bisnis</label><input type="range" id="zoom-wb" min="50" max="200" step="10"><span class="val" id="zoom-wb-v"></span></div>
-<div class="row"><label>Telegram</label><input type="range" id="zoom-tg" min="50" max="200" step="10"><span class="val" id="zoom-tg-v"></span></div>
+<h2>Zoom per layanan</h2>
+<div class="row"><label for="zoom-wa">WhatsApp</label><div class="controls">
+<input type="range" id="zoom-wa" name="zoom-wa" min="50" max="200" step="10"><span class="val" id="zoom-wa-v"></span></div></div>
+<div class="row"><label for="zoom-wb">Bisnis</label><div class="controls">
+<input type="range" id="zoom-wb" name="zoom-wb" min="50" max="200" step="10"><span class="val" id="zoom-wb-v"></span></div></div>
+<div class="row"><label for="zoom-tg">Telegram</label><div class="controls">
+<input type="range" id="zoom-tg" name="zoom-tg" min="50" max="200" step="10"><span class="val" id="zoom-tg-v"></span></div></div>
 
-<h3>Notifikasi & badge</h3>
-<div class="grid">
-<div><label><input type="checkbox" id="n-wa"> WhatsApp</label></div>
-<div><label><input type="checkbox" id="n-wb"> Bisnis</label></div>
-<div><label><input type="checkbox" id="n-tg"> Telegram</label></div>
-<div><label><input type="checkbox" id="badge"> Badge di judul</label></div>
+<h2>Notifikasi & badge</h2>
+<div class="checks">
+<label><input type="checkbox" id="n-wa" name="notify-wa"> WhatsApp</label>
+<label><input type="checkbox" id="n-wb" name="notify-wb"> Bisnis</label>
+<label><input type="checkbox" id="n-tg" name="notify-tg"> Telegram</label>
+<label><input type="checkbox" id="badge" name="badge"> Badge di judul</label>
 </div>
 
-<h3>Privasi: samarkan sampai di-hover</h3>
-<div class="grid">
-<div><label><input type="checkbox" id="b-blurMessages"> Pesan</label></div>
-<div><label><input type="checkbox" id="b-blurPreviews"> Pratinjau</label></div>
-<div><label><input type="checkbox" id="b-blurNames"> Nama</label></div>
-<div><label><input type="checkbox" id="b-blurPhotos"> Foto</label></div>
-<div><label><input type="checkbox" id="b-blurMedia"> Media</label></div>
+<h2>Privasi</h2>
+<p class="note hint">Samarkan sampai kursor diarahkan.</p>
+<div class="checks">
+<label><input type="checkbox" id="b-blurMessages" name="blur-messages"> Pesan</label>
+<label><input type="checkbox" id="b-blurPreviews" name="blur-previews"> Pratinjau</label>
+<label><input type="checkbox" id="b-blurNames" name="blur-names"> Nama</label>
+<label><input type="checkbox" id="b-blurPhotos" name="blur-photos"> Foto</label>
+<label><input type="checkbox" id="b-blurMedia" name="blur-media"> Media</label>
 </div>
 
-<h3>Kunci aplikasi</h3>
-<div class="row"><label><input type="checkbox" id="lock"> Aktifkan PIN</label>
-<input type="password" id="pin" placeholder="PIN minimal 4 digit" style="width:170px"></div>
-<div class="row"><label>Simpan PIN baru</label><button id="save-pin" class="secondary">Simpan</button></div>
-<div class="row"><label for="lockAfter">Kunci setelah</label><select id="lockAfter">
+<h2>Kunci aplikasi</h2>
+<div class="checks"><label><input type="checkbox" id="lock" name="lock"> Aktifkan PIN</label></div>
+<div class="row"><label for="pin">PIN baru</label><div class="controls">
+<input type="password" id="pin" name="pin" class="pin-input" inputmode="numeric" pattern="[0-9]*" autocomplete="off" spellcheck="false" placeholder="4 digit angka…">
+<button id="save-pin" type="button">Simpan</button></div></div>
+<span id="pin-error" class="error" role="status" aria-live="polite"></span>
+<div class="row"><label for="lockAfter">Kunci setelah</label><select id="lockAfter" name="lockAfter">
 <option value="0">Hanya saat mulai</option><option value="1">1 menit</option>
 <option value="5">5 menit</option><option value="15">15 menit</option>
 </select></div>
 <p class="note">Windows Hello belum didukung di build ini. Tombol X pada jendela ini hanya menyembunyikannya.</p>
 
-<h3>Pembaruan</h3>
-<div class="row"><label>Versi saat ini: <span id="version"></span></label>
-<button id="check-update" class="secondary">Periksa Pembaruan</button></div>
-<div class="row"><label id="update-status" class="note"></label>
-<button id="install-update" style="display:none">Pasang Sekarang</button></div>
+<h2>Pembaruan</h2>
+<div class="row"><div class="label">Versi saat ini: <span id="version" class="num"></span></div>
+<button id="check-update" type="button">Periksa Pembaruan</button></div>
+<div class="row"><div id="update-status" class="status" role="status" aria-live="polite"></div>
+<button id="install-update" class="primary" type="button" hidden>Pasang Sekarang</button></div>
 
-<h3>Layanan</h3>
-<div class="row"><button id="reload" class="secondary">Muat ulang semua</button>
-<button id="logout" class="danger">Keluar dari semua layanan…</button></div>
-<div class="row"><label></label><button id="close">Tutup</button></div>
+<h2>Layanan</h2>
+<div class="actions">
+<button id="reload" type="button">Muat ulang semua</button>
+<button id="logout" class="danger" type="button">Keluar dari semua layanan…</button>
+<button id="close" type="button">Tutup</button>
+</div>
+<p class="footer">Pengaturan tersimpan otomatis.</p>
 
 <script>
 var blurKeys = ['blurMessages','blurPreviews','blurNames','blurPhotos','blurMedia'];
@@ -288,6 +324,7 @@ async function refresh() {
   checked('lock', c.lockEnabled);
   document.getElementById('lockAfter').value = String(c.lockAfter == null ? 5 : c.lockAfter);
   document.getElementById('msg').textContent = c.lockEnabled ? 'PIN aktif.' : '';
+  document.getElementById('pin-error').textContent = '';
 }
 document.addEventListener('DOMContentLoaded', refresh);
 setTimeout(refresh, 300);
@@ -310,26 +347,55 @@ document.getElementById('lock').onchange = function (e) {
   else document.getElementById('msg').textContent = 'Simpan PIN dulu sebelum mengaktifkan kunci.';
 };
 document.getElementById('save-pin').onclick = async function () {
+  var err = document.getElementById('pin-error');
   var ok = await window.setPin(document.getElementById('pin').value);
-  document.getElementById('msg').textContent = ok ? 'PIN tersimpan. Centang Aktifkan PIN.' : 'PIN minimal 4 digit.';
-  if (ok) { document.getElementById('pin').value = ''; await refresh(); }
+  if (!ok) {
+    err.textContent = 'PIN minimal 4 digit angka.';
+    document.getElementById('pin').focus();
+    return;
+  }
+  err.textContent = '';
+  document.getElementById('pin').value = '';
+  document.getElementById('msg').textContent = 'PIN tersimpan. Centang Aktifkan PIN.';
+  await refresh();
 };
 document.getElementById('lockAfter').onchange = function (e) { window.setLockAfter(parseInt(e.target.value, 10)); };
 (async function () {
   try { document.getElementById('version').textContent = await window.currentVersion(); } catch (e) {}
 })();
 document.getElementById('check-update').onclick = async function () {
+  var b = this;
   var s = document.getElementById('update-status');
+  b.disabled = true;
   s.textContent = 'Memeriksa…';
-  document.getElementById('install-update').style.display = 'none';
-  s.textContent = await window.checkForUpdates();
-  if (s.textContent.indexOf('tersedia') >= 0) document.getElementById('install-update').style.display = '';
+  document.getElementById('install-update').hidden = true;
+  try {
+    var msg = await window.checkForUpdates();
+    s.textContent = msg;
+    document.getElementById('install-update').hidden = msg.indexOf('tersedia') < 0;
+  } catch (e) {
+    s.textContent = 'Gagal cek: ' + e.message + '. Periksa koneksi lalu coba lagi.';
+  } finally {
+    b.disabled = false;
+  }
 };
 document.getElementById('install-update').onclick = async function () {
-  document.getElementById('update-status').textContent = await window.installUpdate();
+  var b = this;
+  var s = document.getElementById('update-status');
+  b.disabled = true;
+  s.textContent = 'Memasang pembaruan…';
+  try {
+    s.textContent = await window.installUpdate();
+  } catch (e) {
+    s.textContent = 'Gagal: ' + e.message + '. Coba lagi dari Pengaturan.';
+  } finally {
+    b.disabled = false;
+  }
 };
 document.getElementById('reload').onclick = function () { window.reloadAll(); };
 document.getElementById('logout').onclick = async function () {
+  var yakin = window.confirm('Keluar dari semua layanan? Sesi WhatsApp, Bisnis, dan Telegram akan dihapus dan kamu perlu login lagi.');
+  if (!yakin) return;
   document.getElementById('msg').textContent = await window.logoutAll();
 };
 document.getElementById('close').onclick = function () { window.closeSettings(); };
