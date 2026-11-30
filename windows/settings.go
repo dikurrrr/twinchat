@@ -201,108 +201,119 @@ const settingsHTML = `<!doctype html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="theme-color" content="#171819">
+<meta name="theme-color" content="#f2f2f7">
 <style>
-:root {
-  color-scheme: dark;
-  --bg:#171819; --surface:#232529; --line:#34363b;
-  --text:#f2f2f3; --muted:#a1a3a9; --accent:#8fd3c4; --danger:#ef9a9a;
-  font-family:"Segoe UI",system-ui,sans-serif;
-}
+:root{color-scheme:light;--bg:#f2f2f7;--card:#fff;--line:#dedee3;--text:#1c1c1e;--muted:#6e6e73;--accent:#8e4bb0;--danger:#c0392b;font-family:"Segoe UI",system-ui,sans-serif}
 *{box-sizing:border-box}
-body{margin:0;padding:20px 24px 28px;background:var(--bg);color:var(--text);font-size:13px;line-height:1.45;overflow-x:hidden}
-h1{margin:0 0 16px;font-size:19px;font-weight:600;text-wrap:balance}
-h2{margin:22px 0 10px;font-size:12px;font-weight:600;color:var(--muted);text-wrap:balance}
-.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 14px;margin:7px 0}
-.row>label,.row>.label{min-width:0;overflow-wrap:break-word}
-.controls{display:flex;align-items:center;gap:8px;min-width:0}
-select,.pin-input{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font:inherit;min-width:0}
+body{margin:0;padding:22px 26px 30px;background:var(--bg);color:var(--text);font-size:13px;line-height:1.4;overflow-x:hidden}
+h1{margin:0 0 16px;font-size:20px;font-weight:600;letter-spacing:-.2px}
+h2{margin:20px 0 9px;font-size:12px;font-weight:600;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.lab{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.lab>label,.lab>span{min-width:0;overflow-wrap:break-word}
+.ctl{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:none;max-width:62%}
+.ic{width:16px;height:16px;flex:none;color:var(--muted)}
+select,.pin-input{background:#fff;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font:inherit;min-width:0}
 .pin-input{width:170px}
-input[type=range]{width:190px;accent-color:var(--accent)}
-input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;margin:0}
-button{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px 13px;font:inherit;cursor:pointer}
-button:hover:not(:disabled){background:#2d3035;border-color:#4b4e55}
-button:active:not(:disabled){background:#282b2f}
-button.primary{background:#2f6f62;border-color:#2f6f62;color:#fff}
-button.primary:hover:not(:disabled){background:#3a8273}
+input[type=range]{width:180px;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;margin:0;flex:none}
+button{background:#fff;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 12px;font:inherit;cursor:pointer}
+button:hover:not(:disabled){background:#f2f2f7;border-color:#c8c8ce}
+button:active:not(:disabled){background:#e9e9ee}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover:not(:disabled){background:#7c3f9c}
 button.danger{color:var(--danger)}
 button:disabled{opacity:.55;cursor:default}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
-.checks label{display:flex;align-items:center;gap:8px;min-width:0;cursor:pointer}
 .val{min-width:44px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
-.num{font-variant-numeric:tabular-nums}
-.note,.status{color:var(--muted);overflow-wrap:break-word}
-.status{min-height:18px}
-.hint{margin:0 0 8px}
-#msg{color:var(--accent);min-height:18px;overflow-wrap:break-word}
+.note{color:var(--muted);font-size:12px;overflow-wrap:break-word}
+.mini{padding:7px 14px;min-height:32px;color:var(--muted);font-size:12px;justify-content:flex-end}
+#msg{color:var(--accent);min-height:18px;margin:0 0 10px;overflow-wrap:break-word}
 .error{display:block;min-height:16px;color:var(--danger);overflow-wrap:break-word}
-.actions{display:flex;flex-wrap:wrap;gap:8px}
-.footer{margin-top:22px;font-size:11px;color:#74767d}
+.footer{margin-top:20px;font-size:11px;color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){button{transition:background-color 120ms,border-color 120ms}}
 </style>
 </head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-theme" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor" stroke="none"/></g></symbol>
+<symbol id="i-chat" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><path d="M14 7.5a5.5 5.5 0 0 1-8 4.9L2.5 13.5l1.1-2.8a5.5 5.5 0 1 1 10.4-3.2z"/><circle cx="5.7" cy="7.5" r=".7" fill="currentColor" stroke="none"/><circle cx="8" cy="7.5" r=".7" fill="currentColor" stroke="none"/><circle cx="10.3" cy="7.5" r=".7" fill="currentColor" stroke="none"/></g></symbol>
+<symbol id="i-brief" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="5" width="12" height="9" rx="1.5"/><path d="M6 5V3.5h4V5"/></g></symbol>
+<symbol id="i-plane" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><path d="M14 2 2.5 7l3.7 1.4L8 13 14 2z"/><path d="M6.2 8.4 14 2"/></g></symbol>
+<symbol id="i-refresh" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13 6.5a5.3 5.3 0 1 0 .3 3.2"/><path d="M13 2.8v3.7H9.3"/></g></symbol>
+<symbol id="i-bell" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 11V7a4 4 0 0 1 8 0v4l1.3 1.5H2.7L4 11z"/><path d="M6.5 14a1.5 1.5 0 0 0 3 0"/></g></symbol>
+<symbol id="i-badge" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="3" width="10" height="10" rx="2.5"/><circle cx="8" cy="8" r="2.2"/></g></symbol>
+<symbol id="i-list" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 4h8M6 8h8M6 12h8"/><circle cx="3" cy="4" r=".7" fill="currentColor" stroke="none"/><circle cx="3" cy="8" r=".7" fill="currentColor" stroke="none"/><circle cx="3" cy="12" r=".7" fill="currentColor" stroke="none"/></g></symbol>
+<symbol id="i-person" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="5.5" r="2.5"/><path d="M3 14c0-2.8 2.2-4.5 5-4.5s5 1.7 5 4.5"/></g></symbol>
+<symbol id="i-photo" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="5.5" cy="6.5" r="1"/><path d="m3 11 3-2.6 2.4 2.1L11 8l2 3"/></g></symbol>
+<symbol id="i-lock" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></g></symbol>
+<symbol id="i-key" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="5.5" cy="6" r="2.5"/><path d="m7.2 7.8 5.3 5.3m-2.1-2.1 1.4-1.4m-1.4-1.4 1.4-1.4"/></g></symbol>
+<symbol id="i-clock" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></g></symbol>
+</svg>
 <h1>Pengaturan TwinChat</h1>
-<div id="msg" role="status" aria-live="polite"></div>
+<p id="msg" role="status" aria-live="polite"></p>
 
 <h2>Tampilan</h2>
-<div class="row"><label for="theme">Tema</label><select id="theme" name="theme">
+<div class="card">
+<div class="row"><span class="lab"><svg class="ic"><use href="#i-theme"/></svg><label for="theme">Tema</label></span><div class="ctl"><select id="theme" name="theme">
 <option value="system">Sistem</option><option value="light">Terang</option><option value="dark">Gelap</option>
-</select></div>
-<div class="row"><label for="tg">Telegram Web</label><select id="tg" name="telegram">
+</select></div></div>
+<div class="row"><span class="lab"><svg class="ic"><use href="#i-plane"/></svg><label for="tg">Versi Telegram</label></span><div class="ctl"><select id="tg" name="telegram">
 <option value="a">A</option><option value="k">K</option>
-</select></div>
+</select></div></div>
+</div>
 
-<h2>Zoom per layanan</h2>
-<div class="row"><label for="zoom-wa">WhatsApp</label><div class="controls">
-<input type="range" id="zoom-wa" name="zoom-wa" min="50" max="200" step="10"><span class="val" id="zoom-wa-v"></span></div></div>
-<div class="row"><label for="zoom-wb">Bisnis</label><div class="controls">
-<input type="range" id="zoom-wb" name="zoom-wb" min="50" max="200" step="10"><span class="val" id="zoom-wb-v"></span></div></div>
-<div class="row"><label for="zoom-tg">Telegram</label><div class="controls">
-<input type="range" id="zoom-tg" name="zoom-tg" min="50" max="200" step="10"><span class="val" id="zoom-tg-v"></span></div></div>
+<h2>Layanan</h2>
+<div class="card">
+<div class="row"><span class="lab"><svg class="ic"><use href="#i-chat"/></svg><label for="zoom-wa">Zoom WhatsApp</label></span><div class="ctl"><input type="range" id="zoom-wa" name="zoom-wa" min="50" max="200" step="10"><span class="val" id="zoom-wa-v"></span></div></div>
+<div class="row"><span class="lab"><svg class="ic"><use href="#i-brief"/></svg><label for="zoom-wb">Zoom Bisnis</label></span><div class="ctl"><input type="range" id="zoom-wb" name="zoom-wb" min="50" max="200" step="10"><span class="val" id="zoom-wb-v"></span></div></div>
+<div class="row"><span class="lab"><svg class="ic"><use href="#i-plane"/></svg><label for="zoom-tg">Zoom Telegram</label></span><div class="ctl"><input type="range" id="zoom-tg" name="zoom-tg" min="50" max="200" step="10"><span class="val" id="zoom-tg-v"></span></div></div>
+<div class="row"><span class="lab"><svg class="ic"><use href="#i-refresh"/></svg><span>Muat ulang & keluar</span></span><div class="ctl">
+<button id="reload" type="button">Muat ulang semua</button>
+<button id="logout" class="danger" type="button">Keluar dari semua…</button>
+<button id="close" type="button">Tutup</button>
+</div></div>
+</div>
 
-<h2>Notifikasi & badge</h2>
-<div class="checks">
-<label><input type="checkbox" id="n-wa" name="notify-wa"> WhatsApp</label>
-<label><input type="checkbox" id="n-wb" name="notify-wb"> Bisnis</label>
-<label><input type="checkbox" id="n-tg" name="notify-tg"> Telegram</label>
-<label><input type="checkbox" id="badge" name="badge"> Badge di judul</label>
+<h2>Notifikasi</h2>
+<div class="card">
+<div class="row"><span class="lab"><svg class="ic"><use href="#i-chat"/></svg><label for="n-wa">Notifikasi WhatsApp</label></span><input type="checkbox" id="n-wa" name="notify-wa"></div>
+<div class="row"><span class="lab"><svg class="ic"><use href="#i-brief"/></svg><label for="n-wb">Notifikasi Bisnis</label></span><input type="checkbox" id="n-wb" name="notify-wb"></div>
+<div class="row"><span class="lab"><svg class="ic"><use href="#i-plane"/></svg><label for="n-tg">Notifikasi Telegram</label></span><input type="checkbox" id="n-tg" name="notify-tg"></div>
+<div class="row"><span class="lab"><svg class="ic"><use href="#i-badge"/></svg><label for="badge">Angka di judul jendela</label></span><input type="checkbox" id="badge" name="badge"></div>
 </div>
 
 <h2>Privasi</h2>
-<p class="note hint">Samarkan sampai kursor diarahkan.</p>
-<div class="checks">
-<label><input type="checkbox" id="b-blurMessages" name="blur-messages"> Pesan</label>
-<label><input type="checkbox" id="b-blurPreviews" name="blur-previews"> Pratinjau</label>
-<label><input type="checkbox" id="b-blurNames" name="blur-names"> Nama</label>
-<label><input type="checkbox" id="b-blurPhotos" name="blur-photos"> Foto</label>
-<label><input type="checkbox" id="b-blurMedia" name="blur-media"> Media</label>
+<div class="card">
+<div class="row"><span class="lab"><svg class="ic"><use href="#i-chat"/></svg><label for="b-blurMessages">Pesan</label></span><input type="checkbox" id="b-blurMessages" name="blur-messages"></div>
+<div class="row"><span class="lab"><svg class="ic"><use href="#i-list"/></svg><label for="b-blurPreviews">Pratinjau chat</label></span><input type="checkbox" id="b-blurPreviews" name="blur-previews"></div>
+<div class="row"><span class="lab"><svg class="ic"><use href="#i-person"/></svg><label for="b-blurNames">Nama</label></span><input type="checkbox" id="b-blurNames" name="blur-names"></div>
+<div class="row"><span class="lab"><svg class="ic"><use href="#i-person"/></svg><label for="b-blurPhotos">Foto profil</label></span><input type="checkbox" id="b-blurPhotos" name="blur-photos"></div>
+<div class="row"><span class="lab"><svg class="ic"><use href="#i-photo"/></svg><label for="b-blurMedia">Foto dan video</label></span><input type="checkbox" id="b-blurMedia" name="blur-media"></div>
+<div class="row mini"><span>Samarkan sampai kursor diarahkan.</span></div>
 </div>
 
 <h2>Kunci aplikasi</h2>
-<div class="checks"><label><input type="checkbox" id="lock" name="lock"> Aktifkan PIN</label></div>
-<div class="row"><label for="pin">PIN baru</label><div class="controls">
+<div class="card">
+<div class="row"><span class="lab"><svg class="ic"><use href="#i-lock"/></svg><label for="lock">Aktifkan PIN</label></span><input type="checkbox" id="lock" name="lock"></div>
+<div class="row"><span class="lab"><svg class="ic"><use href="#i-key"/></svg><label for="pin">PIN baru</label></span><div class="ctl">
 <input type="password" id="pin" name="pin" class="pin-input" inputmode="numeric" pattern="[0-9]*" autocomplete="off" spellcheck="false" placeholder="4 digit angka…">
 <button id="save-pin" type="button">Simpan</button></div></div>
-<span id="pin-error" class="error" role="status" aria-live="polite"></span>
-<div class="row"><label for="lockAfter">Kunci setelah</label><select id="lockAfter" name="lockAfter">
+<div class="row mini"><span id="pin-error" class="error" role="status" aria-live="polite"></span></div>
+<div class="row"><span class="lab"><svg class="ic"><use href="#i-clock"/></svg><label for="lockAfter">Kunci setelah</label></span><div class="ctl"><select id="lockAfter" name="lockAfter">
 <option value="0">Hanya saat mulai</option><option value="1">1 menit</option>
 <option value="5">5 menit</option><option value="15">15 menit</option>
-</select></div>
-<p class="note">Windows Hello belum didukung di build ini. Tombol X pada jendela ini hanya menyembunyikannya.</p>
+</select></div></div>
+<div class="row mini"><span>Windows Hello belum didukung di build ini.</span></div>
+</div>
 
 <h2>Pembaruan</h2>
-<div class="row"><div class="label">Versi saat ini: <span id="version" class="num"></span></div>
-<button id="check-update" type="button">Periksa Pembaruan</button></div>
-<div class="row"><div id="update-status" class="status" role="status" aria-live="polite"></div>
-<button id="install-update" class="primary" type="button" hidden>Pasang Sekarang</button></div>
-
-<h2>Layanan</h2>
-<div class="actions">
-<button id="reload" type="button">Muat ulang semua</button>
-<button id="logout" class="danger" type="button">Keluar dari semua layanan…</button>
-<button id="close" type="button">Tutup</button>
+<div class="card">
+<div class="row"><span class="lab"><svg class="ic"><use href="#i-refresh"/></svg><span>Versi <span id="version" class="note" style="font-variant-numeric:tabular-nums"></span></span></span><div class="ctl"><button id="check-update" type="button">Periksa Pembaruan</button></div></div>
+<div class="row"><span class="lab"><svg class="ic"><use href="#i-clock"/></svg><span id="update-status" class="note" role="status" aria-live="polite"></span></span><div class="ctl"><button id="install-update" class="primary" type="button" hidden>Pasang Sekarang</button></div></div>
 </div>
+
 <p class="footer">Pengaturan tersimpan otomatis.</p>
 
 <script>
