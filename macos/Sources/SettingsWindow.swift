@@ -1,0 +1,356 @@
+// Jendela Pengaturan. Semua perubahan langsung disimpan ke config.json.
+
+import AppKit
+
+final class SettingsWindow: NSObject, NSWindowDelegate {
+  private let cfg = Config.shared
+  private weak var app: AppDelegate?
+  private let window: NSWindow
+
+  private var theme: NSSegmentedControl!
+  private var zoomWa: NSSlider!
+  private var zoomWaValue: NSTextField!
+  private var zoomWb: NSSlider!
+  private var zoomWbValue: NSTextField!
+  private var zoomTg: NSSlider!
+  private var zoomTgValue: NSTextField!
+  private var variant: NSSegmentedControl!
+  private var notifyWa: NSSwitch!
+  private var notifyWb: NSSwitch!
+  private var notifyTg: NSSwitch!
+  private var badge: NSSwitch!
+  private var blurSwitches: [String: NSSwitch] = [:]
+  private var lockEnabled: NSSwitch!
+  private var pinButton: NSButton!
+  private var lockAfter: NSPopUpButton!
+  private var lockBio: NSSwitch!
+
+  var isVisible: Bool { window.isVisible }
+
+  init(app: AppDelegate) {
+    self.app = app
+    self.window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 650),
+                           styleMask: [.titled, .closable],
+                           backing: .buffered, defer: false)
+    super.init()
+    window.title = "Pengaturan TwinChat"
+    window.isReleasedWhenClosed = false
+    window.delegate = self
+    build()
+  }
+
+  func show() {
+    refresh()
+    window.center()
+    window.makeKeyAndOrderFront(nil)
+    NSApp.activate(ignoringOtherApps: true)
+  }
+
+  func windowWillClose(_ notification: Notification) {}
+
+  // MARK: - Membangun tampilan
+
+  private func build() {
+    theme = NSSegmentedControl(labels: ["Terang", "Gelap", "Sistem"], trackingMode: .selectOne,
+                               target: self, action: #selector(themeChanged(_:)))
+
+    zoomWa = NSSlider(value: Double(cfg.zoomWa), minValue: 50, maxValue: 200,
+                      target: self, action: #selector(zoomChanged(_:)))
+    zoomWa.tag = 0
+    zoomWa.isContinuous = true
+    zoomWb = NSSlider(value: Double(cfg.zoomWb), minValue: 50, maxValue: 200,
+                      target: self, action: #selector(zoomChanged(_:)))
+    zoomWb.tag = 1
+    zoomWb.isContinuous = true
+    zoomTg = NSSlider(value: Double(cfg.zoomTg), minValue: 50, maxValue: 200,
+                      target: self, action: #selector(zoomChanged(_:)))
+    zoomTg.tag = 2
+    zoomTg.isContinuous = true
+    zoomWaValue = valueLabel()
+    zoomWbValue = valueLabel()
+    zoomTgValue = valueLabel()
+
+    variant = NSSegmentedControl(labels: ["A", "K"], trackingMode: .selectOne,
+                                 target: self, action: #selector(variantChanged(_:)))
+
+    notifyWa = toggle(cfg.notifyWa, #selector(notifyChanged(_:)))
+    notifyWb = toggle(cfg.notifyWb, #selector(notifyChanged(_:)))
+    notifyTg = toggle(cfg.notifyTg, #selector(notifyChanged(_:)))
+    notifyWa.tag = 0
+    notifyWb.tag = 1
+    notifyTg.tag = 2
+    badge = toggle(cfg.badge, #selector(badgeChanged(_:)))
+
+    let reload = NSButton(title: "Muat ulang semua layanan", target: self, action: #selector(reloadTapped))
+    reload.bezelStyle = .rounded
+    let logout = NSButton(title: "Keluar dari semua layanan…", target: self, action: #selector(logoutTapped))
+    logout.bezelStyle = .rounded
+
+    var privacyRows: [[NSView]] = []
+    let blurNames = [
+      ("blurMessages", "Pesan"),
+      ("blurPreviews", "Pratinjau chat"),
+      ("blurNames", "Nama"),
+      ("blurPhotos", "Foto profil"),
+      ("blurMedia", "Media")
+    ]
+    for (index, item) in blurNames.enumerated() {
+      let sw = toggle(cfg.blur[item.0] ?? false, #selector(blurChanged(_:)))
+      sw.tag = index
+      blurSwitches[item.0] = sw
+      privacyRows.append([label(item.1), sw])
+    }
+
+    lockEnabled = toggle(cfg.lockEnabled, #selector(lockToggled(_:)))
+    pinButton = NSButton(title: "Buat PIN…", target: self, action: #selector(pinTapped))
+    pinButton.bezelStyle = .rounded
+
+    lockAfter = NSPopUpButton(frame: .zero, pullsDown: false)
+    lockAfter.addItems(withTitles: ["Hanya saat mulai", "Setelah 1 menit", "Setelah 5 menit", "Setelah 15 menit"])
+    lockAfter.target = self
+    lockAfter.action = #selector(lockAfterChanged(_:))
+
+    lockBio = toggle(cfg.lockBiometric, #selector(lockBioChanged(_:)))
+    let lockNow = NSButton(title: "Kunci sekarang", target: self, action: #selector(lockNowTapped))
+    lockNow.bezelStyle = .rounded
+
+    let scroll = NSScrollView()
+    scroll.hasVerticalScroller = true
+    scroll.drawsBackground = true
+    scroll.backgroundColor = .windowBackgroundColor
+    scroll.autohidesScrollers = true
+
+    let host = FlippedView()
+    host.translatesAutoresizingMaskIntoConstraints = false
+    scroll.documentView = host
+
+    let sections = NSStackView(views: [
+      section("Tampilan", [[label("Tema"), theme]]),
+      section("Layanan", [
+        [label("Zoom WhatsApp"), row(zoomWa, zoomWaValue)],
+        [label("Zoom Bisnis"), row(zoomWb, zoomWbValue)],
+        [label("Zoom Telegram"), row(zoomTg, zoomTgValue)],
+        [label("Telegram versi"), variant],
+        [label(""), row(reload, logout)]
+      ]),
+      section("Notifikasi", [
+        [label("Notifikasi WhatsApp"), notifyWa],
+        [label("Notifikasi Bisnis"), notifyWb],
+        [label("Notifikasi Telegram"), notifyTg],
+        [label("Angka di ikon Dock"), badge]
+      ]),
+      section("Privasi", privacyRows + [[label(""), note("Kabur sampai kursor diarahkan.")]]),
+      section("Kunci aplikasi", [
+        [label("Minta PIN saat dibuka"), lockEnabled],
+        [label(""), row(pinButton, lockNow)],
+        [label("Kunci setelah"), lockAfter],
+        [label("Sentuh ID"), lockBio]
+      ])
+    ])
+    sections.orientation = .vertical
+    sections.alignment = .leading
+    sections.spacing = 22
+    sections.translatesAutoresizingMaskIntoConstraints = false
+
+    let footer = NSTextField(labelWithString: "TwinChat \(version)  ·  pengaturan tersimpan otomatis")
+    footer.font = .systemFont(ofSize: 11)
+    footer.textColor = .tertiaryLabelColor
+
+    let stack = NSStackView(views: [sections, footer])
+    stack.orientation = .vertical
+    stack.alignment = .leading
+    stack.spacing = 18
+    stack.translatesAutoresizingMaskIntoConstraints = false
+    host.addSubview(stack)
+
+    NSLayoutConstraint.activate([
+      host.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor),
+      host.trailingAnchor.constraint(equalTo: scroll.contentView.trailingAnchor),
+      host.topAnchor.constraint(equalTo: scroll.contentView.topAnchor),
+      host.widthAnchor.constraint(equalTo: scroll.contentView.widthAnchor),
+
+      stack.topAnchor.constraint(equalTo: host.topAnchor, constant: 22),
+      stack.leadingAnchor.constraint(equalTo: host.leadingAnchor, constant: 22),
+      stack.trailingAnchor.constraint(equalTo: host.trailingAnchor, constant: -22),
+      stack.bottomAnchor.constraint(equalTo: host.bottomAnchor, constant: -22)
+    ])
+
+    window.contentView = scroll
+    refresh()
+  }
+
+  private var version: String {
+    Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.0"
+  }
+
+  private func label(_ text: String) -> NSTextField {
+    let l = NSTextField(labelWithString: text)
+    l.alignment = .right
+    return l
+  }
+
+  private func note(_ text: String) -> NSTextField {
+    let l = NSTextField(labelWithString: text)
+    l.font = .systemFont(ofSize: 11)
+    l.textColor = .secondaryLabelColor
+    return l
+  }
+
+  private func toggle(_ on: Bool, _ action: Selector) -> NSSwitch {
+    let s = NSSwitch()
+    s.state = on ? .on : .off
+    s.target = self
+    s.action = action
+    return s
+  }
+
+  private func valueLabel() -> NSTextField {
+    let l = NSTextField(labelWithString: "100%")
+    l.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+    l.textColor = .secondaryLabelColor
+    l.widthAnchor.constraint(equalToConstant: 38).isActive = true
+    return l
+  }
+
+  private func row(_ views: NSView...) -> NSStackView {
+    let s = NSStackView(views: views)
+    s.orientation = .horizontal
+    s.spacing = 8
+    return s
+  }
+
+  private func section(_ title: String, _ rows: [[NSView]]) -> NSView {
+    let grid = NSGridView(views: rows)
+    grid.rowSpacing = 9
+    grid.columnSpacing = 12
+    grid.column(at: 0).xPlacement = .trailing
+    grid.column(at: 0).width = 150
+
+    let header = NSTextField(labelWithString: title.uppercased())
+    header.font = .systemFont(ofSize: 11, weight: .semibold)
+    header.textColor = .secondaryLabelColor
+
+    let stack = NSStackView(views: [header, grid])
+    stack.orientation = .vertical
+    stack.alignment = .leading
+    stack.spacing = 8
+    return stack
+  }
+
+  // MARK: - Menyegarkan kontrol dari config
+
+  func refresh() {
+    let themes = ["light", "dark", "system"]
+    theme.selectedSegment = themes.firstIndex(of: cfg.theme) ?? 2
+
+    zoomWa.doubleValue = Double(cfg.zoomWa)
+    zoomWb.doubleValue = Double(cfg.zoomWb)
+    zoomTg.doubleValue = Double(cfg.zoomTg)
+    zoomWaValue.stringValue = "\(cfg.zoomWa)%"
+    zoomWbValue.stringValue = "\(cfg.zoomWb)%"
+    zoomTgValue.stringValue = "\(cfg.zoomTg)%"
+
+    variant.selectedSegment = cfg.telegram == "k" ? 1 : 0
+    notifyWa.state = cfg.notifyWa ? .on : .off
+    notifyWb.state = cfg.notifyWb ? .on : .off
+    notifyTg.state = cfg.notifyTg ? .on : .off
+    badge.state = cfg.badge ? .on : .off
+
+    for (key, sw) in blurSwitches {
+      sw.state = (cfg.blur[key] ?? false) ? .on : .off
+    }
+
+    lockEnabled.state = cfg.lockEnabled ? .on : .off
+    pinButton.title = cfg.lockHash.isEmpty ? "Buat PIN…" : "Ganti PIN…"
+    lockAfter.selectItem(at: [0, 1, 5, 15].firstIndex(of: cfg.lockAfter) ?? 2)
+    lockBio.state = cfg.lockBiometric ? .on : .off
+    lockBio.isEnabled = Pin.biometricAvailable() && cfg.lockEnabled
+    lockAfter.isEnabled = cfg.lockEnabled
+    pinButton.isEnabled = true
+  }
+
+  // MARK: - Aksi
+
+  @objc private func themeChanged(_ sender: NSSegmentedControl) {
+    cfg.theme = ["light", "dark", "system"][max(0, min(2, sender.selectedSegment))]
+    cfg.save()
+    app?.applyTheme()
+  }
+
+  @objc private func zoomChanged(_ sender: NSSlider) {
+    let value = Int(sender.doubleValue.rounded())
+    let ids = ["wa", "wb", "tg"]
+    let index = max(0, min(2, sender.tag))
+    let id = ids[index]
+    cfg.setZoom(value, for: id)
+    cfg.save()
+    let labels = [zoomWaValue, zoomWbValue, zoomTgValue]
+    labels[index]!.stringValue = "\(cfg.zoom(for: id))%"
+    app?.applyZoom()
+  }
+
+  @objc private func variantChanged(_ sender: NSSegmentedControl) {
+    app?.changeTelegram(sender.selectedSegment == 1 ? "k" : "a")
+  }
+
+  @objc private func notifyChanged(_ sender: NSSwitch) {
+    let ids = ["wa", "wb", "tg"]
+    let index = max(0, min(2, sender.tag))
+    cfg.setNotifications(sender.state == .on, for: ids[index])
+    cfg.save()
+  }
+
+  @objc private func badgeChanged(_ sender: NSSwitch) {
+    cfg.badge = sender.state == .on
+    cfg.save()
+    app?.refreshDockBadge()
+  }
+
+  @objc private func blurChanged(_ sender: NSSwitch) {
+    let keys = ["blurMessages", "blurPreviews", "blurNames", "blurPhotos", "blurMedia"]
+    guard sender.tag >= 0, sender.tag < keys.count else { return }
+    cfg.blur[keys[sender.tag]] = sender.state == .on
+    cfg.save()
+    app?.applyPrivacy()
+  }
+
+  @objc private func lockToggled(_ sender: NSSwitch) {
+    cfg.lockEnabled = sender.state == .on
+    cfg.save()
+    app?.lockConfigurationChanged()
+  }
+
+  @objc private func pinTapped() {
+    app?.setNewPin()
+  }
+
+  @objc private func lockAfterChanged(_ sender: NSPopUpButton) {
+    let values = [0, 1, 5, 15]
+    let index = sender.indexOfSelectedItem
+    guard index >= 0, index < values.count else { return }
+    cfg.lockAfter = values[index]
+    cfg.save()
+  }
+
+  @objc private func lockBioChanged(_ sender: NSSwitch) {
+    cfg.lockBiometric = sender.state == .on
+    cfg.save()
+  }
+
+  @objc private func lockNowTapped() {
+    app?.lockNow()
+  }
+
+  @objc private func reloadTapped() {
+    app?.reloadAll()
+  }
+
+  @objc private func logoutTapped() {
+    app?.logoutAll()
+  }
+}
+
+// NSScrollView butuh dokumen yang koordinatnya dari atas.
+final class FlippedView: NSView {
+  override var isFlipped: Bool { true }
+}

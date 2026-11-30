@@ -1,0 +1,15 @@
+module twinchat
+
+go 1.27
+
+require (
+	github.com/go-toast/toast v0.0.0-20190211030409-01e6764cf0a4
+	github.com/jchv/go-webview2 v0.0.0-20260205173254-56598839c808
+	golang.org/x/crypto v0.59.0
+	golang.org/x/sys v0.50.0
+)
+
+require (
+	github.com/jchv/go-winloader v0.0.0-20250406163304-c1995be93bd1 // indirect
+	github.com/nu7hatch/gouuid v0.0.0-20131221200532-179d4d0c4d8d // indirect
+)
