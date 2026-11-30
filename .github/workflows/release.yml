@@ -18,6 +18,7 @@ jobs:
         with:
           body_path: RELEASE_NOTES.md
           files: |
+            dist/TwinChat-macOS-universal.dmg
             dist/TwinChat-macOS-universal.zip
             dist/TwinChat-Windows-x64.exe
             dist/TwinChat-Windows-arm64.exe

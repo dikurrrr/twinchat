@@ -26,7 +26,13 @@ build using Go + WebView2.
 
 ### macOS
 
-Requires macOS **14+** and Xcode command line tools (`xcode-select --install`).
+The easiest way is to download `TwinChat-macOS-universal.dmg` from the
+[latest release](https://github.com/dikurrrr/twinchat/releases/latest), open it,
+and drag TwinChat to Applications. A plain `.zip` with `TwinChat.app` is also
+available there.
+
+To build from source, you need macOS **14+** and Xcode command line tools
+(`xcode-select --install`).
 
 ```bash
 ./build.sh
