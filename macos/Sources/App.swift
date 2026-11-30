@@ -90,7 +90,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
   }
 
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-    true
+    // Tombol merah hanya menyembunyikan jendela; app tetap jalan di background.
+    false
   }
 
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -208,6 +209,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
                                           forMainFrameOnly: false))
     controller.add(self, name: "twinc")
     return controller
+  }
+
+  func windowShouldClose(_ sender: NSWindow) -> Bool {
+    cfg.save()
+    window?.orderOut(nil)
+    return false
   }
 
   func windowWillClose(_ notification: Notification) {

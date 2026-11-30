@@ -72,6 +72,11 @@ The runtime is ~180 MB and isn't bundled. If SmartScreen complains, click
 | Reload | `⌘R` | `Ctrl+R` |
 | Zoom in / out / reset | `⌘=` / `⌘-` / `⌘0` | `Ctrl+` / `Ctrl-` / `Ctrl+0` |
 | Lock now | "Lock now" button in Settings | `Ctrl+L` |
+| Quit | `⌘Q` | `Alt+F4` |
+
+On macOS, the red close button only hides the window — TwinChat keeps running
+in the background with its sessions alive. Click the Dock icon to bring it
+back, or use `⌘Q` to actually quit.
 
 Zoom, theme, Telegram variant, notifications, badge, privacy blur, and PIN are
 all in the Settings window.
