@@ -52,6 +52,10 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     NSApp.activate(ignoringOtherApps: true)
   }
 
+  func hide() {
+    window.orderOut(nil)
+  }
+
   func windowWillClose(_ notification: Notification) {}
 
   // MARK: - Membangun tampilan

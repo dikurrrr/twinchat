@@ -7,7 +7,9 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
+	"fmt"
 	"path/filepath"
+	"sync"
 	"time"
 	"unsafe"
 
@@ -31,8 +33,20 @@ func hashPIN(pin, saltHex string) string {
 	return hex.EncodeToString(sum)
 }
 
+func validPIN(pin string) bool {
+	if len(pin) < 4 || len(pin) > 8 {
+		return false
+	}
+	for _, r := range pin {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
 func setPin(pin string) bool {
-	if len(pin) < 4 {
+	if !validPIN(pin) {
 		return false
 	}
 	salt := make([]byte, 16)
@@ -54,6 +68,36 @@ func verifyPin(pin string) bool {
 	return subtle.ConstantTimeCompare([]byte(got), []byte(cfg.LockHash)) == 1
 }
 
+var (
+	pinMu        sync.Mutex
+	wrongPins    int
+	blockedUntil time.Time
+)
+
+// tryUnlock mengembalikan pesan kosong saat berhasil, atau pesan galat.
+func tryUnlock(pin string) string {
+	pinMu.Lock()
+	defer pinMu.Unlock()
+	now := time.Now()
+	if now.Before(blockedUntil) {
+		left := int(blockedUntil.Sub(now).Seconds()) + 1
+		return fmt.Sprintf("Terlalu banyak percobaan. Tunggu %d detik.", left)
+	}
+	if verifyPin(pin) {
+		wrongPins = 0
+		blockedUntil = time.Time{}
+		hideLock()
+		return ""
+	}
+	wrongPins++
+	if wrongPins >= 5 {
+		wrongPins = 0
+		blockedUntil = now.Add(30 * time.Second)
+		return "5 kali salah. Tunggu 30 detik."
+	}
+	return "PIN salah."
+}
+
 func initLock() {
 	v := webview2.NewWithOptions(webview2.WebViewOptions{
 		DataPath: filepath.Join(baseDir, "lock-ui"),
@@ -66,12 +110,8 @@ func initLock() {
 	}
 	lockView = v
 	subclassHideOnClose(v, &lockSubclass, &lockOriginal)
-	_ = v.Bind("unlock", func(pin string) bool {
-		if !verifyPin(pin) {
-			return false
-		}
-		hideLock()
-		return true
+	_ = v.Bind("unlock", func(pin string) string {
+		return tryUnlock(pin)
 	})
 	v.SetHtml(lockHTML)
 	procShowWindow.Call(uintptr(v.Window()), swHide)
@@ -153,8 +193,8 @@ button { margin-top:12px; padding:8px 22px; background:#2f6f62; color:white;
 <script>
 function clearPin() { document.getElementById('pin').value=''; document.getElementById('err').textContent=''; }
 async function tryUnlock() {
-  var ok = await window.unlock(document.getElementById('pin').value);
-  if (!ok) document.getElementById('err').textContent = 'PIN salah.';
+  var msg = await window.unlock(document.getElementById('pin').value);
+  if (msg) document.getElementById('err').textContent = msg;
 }
 document.getElementById('go').onclick = tryUnlock;
 document.getElementById('pin').onkeydown = function (e) { if (e.key === 'Enter') tryUnlock(); };

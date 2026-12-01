@@ -3,6 +3,8 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -30,8 +32,10 @@ type ghRelease struct {
 }
 
 type updateInfo struct {
-	Tag      string
-	AssetURL string
+	Tag       string
+	AssetName string
+	AssetURL  string
+	SumURL    string
 }
 
 func versionParts(s string) []int {
@@ -83,14 +87,31 @@ func checkUpdate() (updateInfo, bool, error) {
 	if runtime.GOARCH == "arm64" {
 		name = "TwinChat-Windows-arm64.exe"
 	}
-	var url string
+	var url, sumURL string
 	for _, a := range rel.Assets {
-		if a.Name == name {
+		switch a.Name {
+		case name:
 			url = a.URL
-			break
+		case "checksums.txt":
+			sumURL = a.URL
 		}
 	}
-	return updateInfo{Tag: rel.TagName, AssetURL: url}, isNewer(rel.TagName), nil
+	return updateInfo{Tag: rel.TagName, AssetName: name, AssetURL: url, SumURL: sumURL},
+		isNewer(rel.TagName), nil
+}
+
+func checksumFor(text, name string) (string, bool) {
+	for _, line := range strings.Split(text, "\n") {
+		fields := strings.Fields(strings.TrimSpace(line))
+		if len(fields) < 2 {
+			continue
+		}
+		file := strings.TrimLeft(fields[1], "*")
+		if file == name {
+			return strings.ToLower(fields[0]), true
+		}
+	}
+	return "", false
 }
 
 func psQuote(s string) string {
@@ -104,7 +125,28 @@ func downloadAndInstall(info updateInfo) error {
 	if info.AssetURL == "" {
 		return fmt.Errorf("file pembaruan tidak ditemukan di release")
 	}
+	if info.SumURL == "" {
+		return fmt.Errorf("checksum pembaruan tidak ditemukan di release")
+	}
 	client := &http.Client{Timeout: 5 * time.Minute}
+
+	sumResp, err := client.Get(info.SumURL)
+	if err != nil {
+		return err
+	}
+	sumBody, err := io.ReadAll(sumResp.Body)
+	sumResp.Body.Close()
+	if err != nil {
+		return err
+	}
+	if sumResp.StatusCode < 200 || sumResp.StatusCode >= 300 {
+		return fmt.Errorf("checksum HTTP %d", sumResp.StatusCode)
+	}
+	expected, ok := checksumFor(string(sumBody), info.AssetName)
+	if !ok {
+		return fmt.Errorf("checksum untuk %s tidak ditemukan", info.AssetName)
+	}
+
 	resp, err := client.Get(info.AssetURL)
 	if err != nil {
 		return err
@@ -126,12 +168,17 @@ func downloadAndInstall(info updateInfo) error {
 	if err != nil {
 		return err
 	}
-	if _, err := io.Copy(f, resp.Body); err != nil {
+	hasher := sha256.New()
+	if _, err := io.Copy(io.MultiWriter(f, hasher), resp.Body); err != nil {
 		f.Close()
 		return err
 	}
 	if err := f.Close(); err != nil {
 		return err
+	}
+	if actual := hex.EncodeToString(hasher.Sum(nil)); actual != expected {
+		_ = os.RemoveAll(dir)
+		return fmt.Errorf("checksum file pembaruan tidak cocok")
 	}
 
 	script := filepath.Join(dir, "update.ps1")

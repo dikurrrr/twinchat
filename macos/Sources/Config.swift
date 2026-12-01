@@ -133,8 +133,10 @@ final class Config {
     d["lockAfter"] = lockAfter
     do {
       try FileManager.default.createDirectory(at: dataDir, withIntermediateDirectories: true)
+      try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dataDir.path)
       let data = try JSONSerialization.data(withJSONObject: d, options: [.prettyPrinted, .sortedKeys])
       try data.write(to: file, options: .atomic)
+      try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
     } catch {
       dlog("config: gagal menyimpan \(error.localizedDescription)")
     }

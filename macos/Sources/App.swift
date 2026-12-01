@@ -573,6 +573,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     lockView = view
     view.focus()
     settingsWindow?.refresh()
+    settingsWindow?.hide()
     dlog("terkunci")
 
     if cfg.lockBiometric && Pin.biometricAvailable() {

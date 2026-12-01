@@ -2,6 +2,7 @@
 // Dipakai saat aplikasi dibuka dan lewat tombol "Periksa Pembaruan".
 
 import AppKit
+import CryptoKit
 import Foundation
 
 struct ReleaseAsset {
@@ -17,12 +18,18 @@ struct ReleaseInfo {
 enum UpdaterError: LocalizedError {
   case badResponse
   case assetNotFound
+  case checksumMissing
+  case checksumMismatch
+  case signFailed
   case unzipFailed(String)
 
   var errorDescription: String? {
     switch self {
     case .badResponse: return "Respons GitHub tidak sah."
     case .assetNotFound: return "File pembaruan tidak ditemukan di release."
+    case .checksumMissing: return "Checksum pembaruan tidak ditemukan atau tidak cocok."
+    case .checksumMismatch: return "Checksum file pembaruan tidak cocok. Unduhan dibatalkan."
+    case .signFailed: return "Gagal menandatangani ulang aplikasi pembaruan."
     case .unzipFailed(let detail): return "Gagal membuka arsip: \(detail)"
     }
   }
@@ -31,6 +38,7 @@ enum UpdaterError: LocalizedError {
 enum Updater {
   static let repo = "dikurrrr/twinchat"
   static let appAsset = "TwinChat-macOS-universal.zip"
+  static let checksumAsset = "checksums.txt"
 
   static var currentVersion: String {
     Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
@@ -83,21 +91,49 @@ enum Updater {
       completion(UpdaterError.assetNotFound)
       return
     }
-    URLSession.shared.dataTask(with: asset.url) { data, _, error in
-      if let error { completion(error); return }
-      guard let data else { completion(UpdaterError.badResponse); return }
-      do {
-        try install(data: data)
-        let opener = Process()
-        opener.launchPath = "/usr/bin/open"
-        opener.arguments = ["-n", Bundle.main.bundleURL.path]
-        try? opener.run()
-        DispatchQueue.main.async { NSApp.terminate(nil) }
-        completion(nil)
-      } catch {
-        completion(error)
+    guard let sums = release.assets.first(where: { $0.name == checksumAsset }) else {
+      completion(UpdaterError.checksumMissing)
+      return
+    }
+    URLSession.shared.dataTask(with: sums.url) { sumData, _, sumError in
+      if let sumError { completion(sumError); return }
+      guard let sumData, let sumText = String(data: sumData, encoding: .utf8),
+            let expected = expectedHash(sumText, for: appAsset) else {
+        completion(UpdaterError.checksumMissing)
+        return
       }
+      URLSession.shared.dataTask(with: asset.url) { data, _, error in
+        if let error { completion(error); return }
+        guard let data else { completion(UpdaterError.badResponse); return }
+        let actual = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        guard actual == expected.lowercased() else {
+          completion(UpdaterError.checksumMismatch)
+          return
+        }
+        do {
+          try install(data: data)
+          let opener = Process()
+          opener.launchPath = "/usr/bin/open"
+          opener.arguments = ["-n", Bundle.main.bundleURL.path]
+          try? opener.run()
+          DispatchQueue.main.async { NSApp.terminate(nil) }
+          completion(nil)
+        } catch {
+          completion(error)
+        }
+      }.resume()
     }.resume()
+  }
+
+  private static func expectedHash(_ text: String, for name: String) -> String? {
+    for raw in text.split(separator: "\n") {
+      let parts = String(raw).trimmingCharacters(in: .whitespacesAndNewlines)
+        .split(whereSeparator: { $0 == " " || $0 == "\t" })
+      guard parts.count >= 2 else { continue }
+      let file = String(parts[1]).trimmingCharacters(in: CharacterSet(charactersIn: "*"))
+      if file == name { return String(parts[0]).lowercased() }
+    }
+    return nil
   }
 
   private static func install(data: Data) throws {
@@ -132,8 +168,10 @@ enum Updater {
     }
     guard let newApp else { throw UpdaterError.assetNotFound }
 
-    run("/usr/bin/xattr", ["-dr", "com.apple.quarantine", newApp.path])
-    run("/usr/bin/codesign", ["--force", "--deep", "--sign", "-", newApp.path])
+    _ = run("/usr/bin/xattr", ["-dr", "com.apple.quarantine", newApp.path])
+    guard run("/usr/bin/codesign", ["--force", "--deep", "--sign", "-", newApp.path]) else {
+      throw UpdaterError.signFailed
+    }
 
     let backup = parent.appendingPathComponent("TwinChat.app.old-\(UUID().uuidString)")
     try fileManager.moveItem(at: current, to: backup)
@@ -146,11 +184,12 @@ enum Updater {
     try? fileManager.removeItem(at: backup)
   }
 
-  private static func run(_ path: String, _ arguments: [String]) {
+  private static func run(_ path: String, _ arguments: [String]) -> Bool {
     let task = Process()
     task.launchPath = path
     task.arguments = arguments
-    try? task.run()
+    do { try task.run() } catch { return false }
     task.waitUntilExit()
+    return task.terminationStatus == 0
   }
 }
