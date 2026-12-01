@@ -1,20 +1,17 @@
-TwinChat v0.3.0 — a cleaner Settings window on both platforms, plus a macOS disk image.
+TwinChat v0.3.1 — security and reliability fixes on top of v0.3.0.
 
 ### What's New
-- **Redesigned Settings.** Both macOS and Windows now use clean white cards with
-  per-row icons, thin separators, and controls aligned in one column. Headings are
-  title-case and the layout no longer looks like a wall of links.
-- **New macOS options.** Choose what the red close button does (keep TwinChat
-  running or quit), and turn automatic update checks on or off.
-- **Accessibility.** Control labels for sliders, switches and inputs, live status
-  announcements for update checks and PIN errors, visible keyboard focus, and
-  confirmation before logging out of every service.
-- **Clearer errors.** Update failures now tell you what to try next.
-- **Security hardening.** The macOS PIN lock can no longer be bypassed through
-  Settings, native bridges are bound to their trusted origins, notifications are
-  redacted while locked, and external links are limited to http(s) URLs.
-- **macOS disk image.** This release adds `TwinChat-macOS-universal.dmg` — open it
-  and drag TwinChat to Applications. The plain `.zip` is still provided.
+- **Windows lock fixes.** Settings can no longer be used while the app is locked.
+  Changing the PIN, disabling the lock, logging out, reloading and installing an
+  update are blocked until you unlock, and the Settings window is hidden when the
+  lock engages.
+- **Windows logout finishes.** If a profile file is still locked, cleanup is now
+  retried on the next launch instead of being silently skipped.
+- **macOS Dock reopen.** After closing the window with "keep running", reopening
+  it after the idle timeout now asks for your PIN before showing the messages.
+- **Less exposure.** The Windows settings page no longer receives the stored PIN
+  hash and salt.
+- **README.** Corrected the macOS app size.
 
 ### macOS
 - Universal app (Apple Silicon + Intel), ad-hoc signed, macOS 14+, ~1.8 MB.
@@ -30,7 +27,7 @@ TwinChat v0.3.0 — a cleaner Settings window on both platforms, plus a macOS di
 - The updater uses a small PowerShell helper to replace the running executable.
 
 ### Assets
-- `TwinChat-macOS-universal.dmg` — drag-install disk image (new)
+- `TwinChat-macOS-universal.dmg` — drag-install disk image
 - `TwinChat-macOS-universal.zip` — contains `TwinChat.app`
 - `TwinChat-Windows-x64.exe` — Intel/AMD
 - `TwinChat-Windows-arm64.exe` — Snapdragon
