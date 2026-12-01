@@ -1,17 +1,17 @@
-TwinChat v0.3.1 — security and reliability fixes on top of v0.3.0.
+TwinChat v0.3.2 — more hardening for the lock, local config, and updates.
 
 ### What's New
-- **Windows lock fixes.** Settings can no longer be used while the app is locked.
-  Changing the PIN, disabling the lock, logging out, reloading and installing an
-  update are blocked until you unlock, and the Settings window is hidden when the
-  lock engages.
-- **Windows logout finishes.** If a profile file is still locked, cleanup is now
-  retried on the next launch instead of being silently skipped.
-- **macOS Dock reopen.** After closing the window with "keep running", reopening
-  it after the idle timeout now asks for your PIN before showing the messages.
-- **Less exposure.** The Windows settings page no longer receives the stored PIN
-  hash and salt.
-- **README.** Corrected the macOS app size.
+- **Verified updates.** macOS and Windows now download the published SHA-256
+  manifest and refuse to install an update whose checksum does not match. The
+  macOS updater also aborts if re-signing the new app fails.
+- **Safer config file.** On macOS, `config.json` is written with `0600` and its
+  folder with `0700`, so the PIN hash and salt are not readable by other local
+  users.
+- **Windows PIN rules.** PINs must be 4–8 digits, and five wrong attempts now
+  trigger a 30-second wait, matching macOS.
+- **Cleaner locking.** On macOS the Settings window is hidden when the app locks,
+  and the Dock-reopen path already respects the idle timeout.
+- **Small UI fix.** The Windows PIN field now communicates the 4–8 digit rule.
 
 ### macOS
 - Universal app (Apple Silicon + Intel), ad-hoc signed, macOS 14+, ~1.8 MB.
