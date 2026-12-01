@@ -321,7 +321,7 @@ button:disabled{opacity:.55;cursor:default}
 <div class="card">
 <div class="row"><span class="lab"><svg class="ic"><use href="#i-lock"/></svg><label for="lock">Aktifkan PIN</label></span><input type="checkbox" id="lock" name="lock"></div>
 <div class="row"><span class="lab"><svg class="ic"><use href="#i-key"/></svg><label for="pin">PIN baru</label></span><div class="ctl">
-<input type="password" id="pin" name="pin" class="pin-input" inputmode="numeric" pattern="[0-9]*" autocomplete="off" spellcheck="false" placeholder="4 digit angka…">
+<input type="password" id="pin" name="pin" class="pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" spellcheck="false" placeholder="4–8 digit angka…">
 <button id="save-pin" type="button">Simpan</button></div></div>
 <div class="row mini"><span id="pin-error" class="error" role="status" aria-live="polite"></span></div>
 <div class="row"><span class="lab"><svg class="ic"><use href="#i-clock"/></svg><label for="lockAfter">Kunci setelah</label></span><div class="ctl"><select id="lockAfter" name="lockAfter">
@@ -384,7 +384,7 @@ document.getElementById('save-pin').onclick = async function () {
   var err = document.getElementById('pin-error');
   var ok = await window.setPin(document.getElementById('pin').value);
   if (!ok) {
-    err.textContent = 'PIN minimal 4 digit angka.';
+    err.textContent = 'PIN harus 4–8 digit angka.';
     document.getElementById('pin').focus();
     return;
   }
