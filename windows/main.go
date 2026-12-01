@@ -326,10 +326,15 @@ func processPendingLogout() {
 	if _, err := os.Stat(marker); err != nil {
 		return
 	}
+	clean := true
 	for _, d := range definitions {
-		_ = os.RemoveAll(filepath.Join(baseDir, d.key))
+		if err := os.RemoveAll(filepath.Join(baseDir, d.key)); err != nil {
+			clean = false
+		}
 	}
-	_ = os.Remove(marker)
+	if clean {
+		_ = os.Remove(marker)
+	}
 }
 
 func tabRect(i int, client rect) rect {

@@ -90,6 +90,10 @@ func showLock() {
 		uintptr(r.Left), uintptr(r.Top),
 		uintptr(r.Right-r.Left), uintptr(r.Bottom-r.Top), 0x0001|0x0004)
 	procEnableWindow.Call(host, 0)
+	if settingsView != nil {
+		procEnableWindow.Call(uintptr(settingsView.Window()), 0)
+		procShowWindow.Call(uintptr(settingsView.Window()), swHide)
+	}
 	procShowWindow.Call(hwnd, swShow)
 	lockView.Eval("clearPin()")
 	locked.Store(true)
@@ -101,6 +105,9 @@ func hideLock() {
 	}
 	locked.Store(false)
 	procEnableWindow.Call(host, 1)
+	if settingsView != nil {
+		procEnableWindow.Call(uintptr(settingsView.Window()), 1)
+	}
 	procShowWindow.Call(uintptr(lockView.Window()), swHide)
 }
 

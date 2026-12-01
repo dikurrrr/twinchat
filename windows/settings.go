@@ -60,7 +60,7 @@ func togglePrivacy() {
 }
 
 func openSettings() {
-	if settingsView == nil {
+	if settingsView == nil || locked.Load() {
 		return
 	}
 	procShowWindow.Call(uintptr(settingsView.Window()), swShow)
@@ -81,7 +81,10 @@ func initSettings() {
 	subclassHideOnClose(v, &settingsSubclass, &settingsOriginal)
 
 	_ = v.Bind("getConfig", func() string {
-		b, _ := json.Marshal(cfg)
+		safe := cfg
+		safe.LockHash = ""
+		safe.LockSalt = ""
+		b, _ := json.Marshal(safe)
 		return string(b)
 	})
 	_ = v.Bind("setTheme", func(value string) {
@@ -138,6 +141,9 @@ func initSettings() {
 		applyPrivacy()
 	})
 	_ = v.Bind("setLockEnabled", func(on bool) {
+		if locked.Load() {
+			return
+		}
 		if on && (cfg.LockHash == "" || cfg.LockSalt == "") {
 			return
 		}
@@ -145,9 +151,15 @@ func initSettings() {
 		saveConfig()
 	})
 	_ = v.Bind("setPin", func(pin string) bool {
+		if locked.Load() {
+			return false
+		}
 		return setPin(pin)
 	})
 	_ = v.Bind("setLockAfter", func(value int) {
+		if locked.Load() {
+			return
+		}
 		if value != 0 && value != 1 && value != 5 && value != 15 {
 			return
 		}
@@ -167,6 +179,9 @@ func initSettings() {
 		return "Versi " + info.Tag + " tersedia."
 	})
 	_ = v.Bind("installUpdate", func() string {
+		if locked.Load() {
+			return "Terkunci."
+		}
 		if pendingUpdate.Tag == "" {
 			return "Tidak ada pembaruan."
 		}
@@ -175,8 +190,16 @@ func initSettings() {
 		}
 		return "Memasang pembaruan…"
 	})
-	_ = v.Bind("reloadAll", func() { reloadAll() })
+	_ = v.Bind("reloadAll", func() {
+		if locked.Load() {
+			return
+		}
+		reloadAll()
+	})
 	_ = v.Bind("logoutAll", func() string {
+		if locked.Load() {
+			return "Terkunci."
+		}
 		logoutAll()
 		return "Sesi dihapus. Jika file masih terkunci, hapusan otomatis saat aplikasi dibuka ulang."
 	})

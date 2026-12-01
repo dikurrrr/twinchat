@@ -98,7 +98,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
   }
 
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-    if !flag { window?.makeKeyAndOrderFront(nil) }
+    if !flag {
+      if cfg.lockEnabled, cfg.lockAfter > 0, let left = leftAt,
+         Date().timeIntervalSince(left) >= Double(cfg.lockAfter * 60) {
+        leftAt = nil
+        lock()
+      }
+      window?.makeKeyAndOrderFront(nil)
+    }
     return true
   }
 
@@ -220,6 +227,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
       NSApp.terminate(nil)
       return false
     }
+    leftAt = Date()
     window?.orderOut(nil)
     return false
   }

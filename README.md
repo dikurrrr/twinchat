@@ -40,7 +40,7 @@ open build/mac/TwinChat.app
 ```
 
 The result is a universal binary (Apple Silicon + Intel), ad-hoc signed, about
-1.7 MB. If macOS says the app is damaged after you move it:
+1.8 MB. If macOS says the app is damaged after you move it:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/TwinChat.app
