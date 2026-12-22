@@ -1,19 +1,11 @@
-TwinChat v0.4.0 — lighter on battery and memory.
+TwinChat v0.4.1 — gentler memory-pressure handling.
 
 ### What's New
-- **Background tabs use less CPU.** Inactive macOS tabs are detached from the
-  window and throttled by WebKit. Pages are told when they are hidden so they
-  stop unnecessary animation and polling, while sockets stay alive for
-  notifications.
-- **Optional memory saver.** A new **Hemat memori** switch in Settings unloads
-  hidden services after 5 minutes (and while the window stays hidden or locked).
-  Sessions are kept and the tab reloads when opened again. Notifications and
-  badges for unloaded services pause until they are reopened.
-- **Memory pressure response.** On macOS, hidden tabs are unloaded automatically
-  when the system reports memory pressure.
-- **Less idle overhead.** Privacy blur styles only update when changed and no
-  longer animate filter transitions. Popup windows no longer leak memory, and
-  the Settings window is released when closed.
+- **Memory warnings respect the setting.** On macOS, hidden tabs are now
+  unloaded on a memory warning only when **Hemat memori** is enabled. Critical
+  memory pressure still unloads hidden tabs to avoid swapping.
+- Includes all battery and memory improvements from v0.4.0: throttled hidden
+  tabs, optional memory saver, and lower idle overhead.
 
 ### macOS
 - Universal app (Apple Silicon + Intel), ad-hoc signed, macOS 14+, ~1.9 MB.
