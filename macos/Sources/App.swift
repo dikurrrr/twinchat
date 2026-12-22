@@ -37,9 +37,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
   func applicationDidFinishLaunching(_ notification: Notification) {
     buildMenu()
     buildWindow()
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(appVisibilityChanged(_:)),
+      name: NSApplication.didHideNotification, object: nil)
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(appVisibilityChanged(_:)),
+      name: NSApplication.didUnhideNotification, object: nil)
     setupNotifications()
     beginUpdateCheckOnLaunch()
     if cfg.lockEnabled { lock() }
+    updateServiceActivity()
     debugSnapshotIfRequested()
   }
 
@@ -105,6 +112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         lock()
       }
       window?.makeKeyAndOrderFront(nil)
+      updateServiceActivity()
     }
     return true
   }
@@ -183,6 +191,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     conf.websiteDataStore = WKWebsiteDataStore(forIdentifier: kind.dataStoreID)
     conf.userContentController = makeController(kind)
     conf.preferences.javaScriptCanOpenWindowsAutomatically = true
+    if #available(macOS 14.0, *) {
+      // Tab tersembunyi dilepas dari view hierarchy; throttle (bukan suspend)
+      // supaya WebSocket tetap menerima pesan untuk notifikasi.
+      conf.preferences.inactiveSchedulingPolicy = .throttle
+    }
     if #available(macOS 12.3, *) {
       conf.preferences.isElementFullscreenEnabled = true
     }
@@ -197,8 +210,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     view.allowsBackForwardNavigationGestures = false
     if #available(macOS 13.3, *) { view.isInspectable = debugOn }
     view.pageZoom = CGFloat(cfg.zoom(for: kind.rawValue)) / 100
-    view.isHidden = kind.rawValue != cfg.active
-    pane.addSubview(view)
+    if kind.rawValue == cfg.active {
+      pane.addSubview(view)
+    }
 
     service.view = view
     service.titleObs = view.observe(\.title, options: [.new]) { [weak self] webView, _ in
@@ -214,9 +228,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     controller.addUserScript(WKUserScript(source: Injected.bridge,
                                           injectionTime: .atDocumentStart,
                                           forMainFrameOnly: true))
-    controller.addUserScript(WKUserScript(source: Injected.service(kind.rawValue),
-                                          injectionTime: .atDocumentStart,
-                                          forMainFrameOnly: true))
+    controller.addUserScript(WKUserScript(
+      source: Injected.service(kind.rawValue,
+                               active: kind.rawValue == cfg.active && !cfg.lockEnabled),
+      injectionTime: .atDocumentStart,
+      forMainFrameOnly: true))
     controller.add(self, name: "twinc")
     return controller
   }
@@ -229,8 +245,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     }
     leftAt = Date()
     window?.orderOut(nil)
+    updateServiceActivity()
     return false
   }
+
+  func windowDidMiniaturize(_ notification: Notification) { updateServiceActivity() }
+  func windowDidDeminiaturize(_ notification: Notification) { updateServiceActivity() }
+  func windowDidChangeOcclusionState(_ notification: Notification) { updateServiceActivity() }
 
   func windowWillClose(_ notification: Notification) {
     cfg.save()
@@ -241,15 +262,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
   private var currentKind: ServiceKind? { ServiceKind(rawValue: cfg.active) }
 
   func select(_ kind: ServiceKind) {
-    guard services[kind.rawValue] != nil else { return }
+    guard let chosen = services[kind.rawValue] else { return }
     cfg.active = kind.rawValue
     cfg.save()
     for (id, service) in services {
-      service.view.isHidden = id != kind.rawValue
+      if id == kind.rawValue {
+        if service.view.superview !== pane {
+          service.view.frame = pane.bounds
+          pane.addSubview(service.view)
+        }
+        service.view.isHidden = false
+      } else {
+        service.view.isHidden = true
+        service.view.removeFromSuperview()
+      }
     }
     topBar.setActive(kind)
-    window.makeFirstResponder(services[kind.rawValue]?.view)
+    window.makeFirstResponder(chosen.view)
+    updateServiceActivity()
     dlog("pilih \(kind.rawValue)")
+  }
+
+  // MARK: - Hemat baterai
+
+  private var windowIsShowing: Bool {
+    guard !locked, let window else { return false }
+    return !NSApp.isHidden && window.isVisible && !window.isMiniaturized
+      && window.occlusionState.contains(.visible)
+  }
+
+  private func setServiceActive(_ kind: ServiceKind, _ active: Bool) {
+    let js = "window.twinActive && window.twinActive(\(active ? "true" : "false"))"
+    services[kind.rawValue]?.view.evaluateJavaScript(js, completionHandler: nil)
+  }
+
+  private func updateServiceActivity() {
+    let showing = windowIsShowing
+    for kind in ServiceKind.allCases {
+      setServiceActive(kind, showing && kind == currentKind)
+    }
+  }
+
+  @objc private func appVisibilityChanged(_ notification: Notification) {
+    updateServiceActivity()
   }
 
   private func unreadChanged(_ kind: ServiceKind, title: String) {
@@ -563,6 +618,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     guard cfg.lockEnabled, !locked, window != nil else { return }
     locked = true
     pane.isHidden = true
+    updateServiceActivity()
 
     let view = LockView(biometric: cfg.lockBiometric && Pin.biometricAvailable())
     view.onSubmit = { [weak self] pin in self?.attemptUnlock(pin) }
@@ -590,6 +646,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     pane.isHidden = false
     window.makeFirstResponder(services[cfg.active]?.view)
     settingsWindow?.refresh()
+    updateServiceActivity()
     dlog("terbuka")
   }
 
@@ -628,10 +685,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
   func applicationDidBecomeActive(_ notification: Notification) {
     defer { leftAt = nil }
-    guard cfg.lockEnabled, !locked, cfg.lockAfter > 0, let left = leftAt else { return }
-    if Date().timeIntervalSince(left) >= Double(cfg.lockAfter * 60) {
+    if cfg.lockEnabled, !locked, cfg.lockAfter > 0, let left = leftAt,
+       Date().timeIntervalSince(left) >= Double(cfg.lockAfter * 60) {
       lock()
     }
+    updateServiceActivity()
   }
 
   // MARK: - Notifikasi
@@ -795,11 +853,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     dlog("mulai memuat \(webView.url?.absoluteString ?? "?")")
   }
 
+  func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+    if let kind = kind(of: webView) {
+      setServiceActive(kind, windowIsShowing && kind == currentKind)
+    }
+  }
+
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
     dlog("selesai memuat \(webView.url?.absoluteString ?? "?")")
     if let kind = kind(of: webView) {
       webView.evaluateJavaScript("window.twinPrivacy(\(jsonString(cfg.blur)))", completionHandler: nil)
-      _ = kind
+      setServiceActive(kind, windowIsShowing && kind == currentKind)
     }
   }
 

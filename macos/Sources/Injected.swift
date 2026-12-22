@@ -7,8 +7,10 @@ enum Injected {
   // Jembatan ke WKScriptMessageHandler "twinc".
   static let bridge = "window.twinBridge={postMessage:function(s){window.webkit.messageHandlers.twinc.postMessage(String(s));}};"
 
-  static func service(_ id: String) -> String {
-    script.replacingOccurrences(of: "__SVC__", with: id)
+  static func service(_ id: String, active: Bool = true) -> String {
+    script
+      .replacingOccurrences(of: "__SVC__", with: id)
+      .replacingOccurrences(of: "__ACTIVE__", with: active ? "true" : "false")
   }
 
   private static let script = """
@@ -67,6 +69,29 @@ enum Injected {
 
     if (window.top !== window) return;
 
+    // ---- hemat baterai: halaman tahu kapan tab-nya tidak terlihat --------
+    // WKWebView yang dilepas dari jendela tidak selalu mengirim
+    // visibilitychange sendiri, jadi host memberi tahu lewat twinActive().
+    // WhatsApp/Telegram lalu berhenti menganimasikan dan polling yang tidak
+    // perlu, sementara WebSocket tetap hidup untuk notifikasi.
+    var hostVisible = __ACTIVE__;
+    try {
+      Object.defineProperty(document, 'hidden', {
+        configurable: true,
+        get: function () { return !hostVisible; }
+      });
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: function () { return hostVisible ? 'visible' : 'hidden'; }
+      });
+    } catch (e) {}
+    window.twinActive = function (on) {
+      on = on !== false;
+      if (on === hostVisible) return;
+      hostVisible = on;
+      try { document.dispatchEvent(new Event('visibilitychange')); } catch (e) {}
+    };
+
     // ---- blur privasi ------------------------------------------------------
     // Host memanggil window.twinPrivacy({...}) setiap selesai memuat dan setiap
     // pengaturan berubah. Nilai terakhir disimpan di localStorage situs ini,
@@ -89,6 +114,24 @@ enum Injected {
     }[SVC === 'wb' ? 'wa' : SVC] || {};
 
     var style = null;
+    var lastCss = null;
+    var privacyObserver = null;
+    function ensurePrivacyStyle() {
+      if (!style) {
+        style = document.createElement('style');
+        style.id = 'twin-privacy';
+      }
+      var parent = document.head || document.documentElement;
+      if (parent && style.parentNode !== parent) parent.appendChild(style);
+      if (!privacyObserver && document.documentElement) {
+        privacyObserver = new MutationObserver(function () {
+          if (style && !style.isConnected) {
+            (document.head || document.documentElement).appendChild(style);
+          }
+        });
+        privacyObserver.observe(document.documentElement, { childList: true });
+      }
+    }
     function paintPrivacy(p) {
       p = p || {};
       var parts = [];
@@ -96,15 +139,17 @@ enum Injected {
         if (!p[k]) return;
         parts.push(BLUR[k].split(',').map(function (s) {
           return s.trim() + ':not(:hover)';
-        }).join(',') + ' { filter: blur(7px) !important; transition: filter .12s ease !important; }');
+        }).join(',') + ' { filter: blur(7px) !important; }');
       });
-      if (!style) {
-        style = document.createElement('style');
-        style.id = 'twin-privacy';
+      var css = parts.join('\\n');
+      if (!css) {
+        if (style) { style.textContent = ''; lastCss = ''; }
+        return;
       }
-      style.textContent = parts.join('\\n');
-      var parent = document.head || document.documentElement;
-      if (parent && style.parentNode !== parent) parent.appendChild(style);
+      ensurePrivacyStyle();
+      if (css === lastCss) return;
+      style.textContent = css;
+      lastCss = css;
     }
     function savedPrivacy() {
       try { return JSON.parse(localStorage.getItem('twin-privacy') || '{}'); } catch (e) { return {}; }
@@ -116,13 +161,6 @@ enum Injected {
     paintPrivacy(savedPrivacy());
     document.addEventListener('DOMContentLoaded', function () {
       paintPrivacy(savedPrivacy());
-      if (!document.documentElement) return;
-      // Halaman bisa mengganti <head>; kembalikan style kalau hilang.
-      new MutationObserver(function () {
-        if (style && !style.isConnected) {
-          (document.head || document.documentElement).appendChild(style);
-        }
-      }).observe(document.documentElement, { childList: true });
     });
 
     // ---- panggilan tetap di jendela utama ----------------------------------
