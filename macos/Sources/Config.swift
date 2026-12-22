@@ -51,6 +51,7 @@ final class Config {
   var closeBehavior = "keep" // keep | quit (tombol merah)
   var autoCheckUpdates = true
   var memorySaver = false    // tutup tab tersembunyi setelah 5 menit
+  var lastSeenVersion = ""   // versi yang catatan "Apa yang baru"-nya sudah ditutup
 
   // Kunci aplikasi (lihat Lock.swift).
   var lockEnabled = false
@@ -102,6 +103,7 @@ final class Config {
     closeBehavior = text("closeBehavior", ["keep", "quit"], "keep")
     autoCheckUpdates = flag("autoCheckUpdates", true)
     memorySaver = flag("memorySaver", false)
+    lastSeenVersion = obj["lastSeenVersion"] as? String ?? ""
 
     lockEnabled = flag("lockEnabled", false)
     lockHash = obj["lockHash"] as? String ?? ""
@@ -129,6 +131,7 @@ final class Config {
     d["closeBehavior"] = closeBehavior
     d["autoCheckUpdates"] = autoCheckUpdates
     d["memorySaver"] = memorySaver
+    d["lastSeenVersion"] = lastSeenVersion
     d["lockEnabled"] = lockEnabled
     d["lockHash"] = lockHash
     d["lockSalt"] = lockSalt

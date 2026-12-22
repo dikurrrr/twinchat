@@ -17,6 +17,8 @@ build using Go + WebView2.
 - Battery and memory savings: hidden tabs are throttled in the background, and
   the optional **Hemat memori** setting unloads hidden services after 5 minutes
   (also under memory pressure on macOS).
+- An in-app **Apa yang baru** sheet shows release highlights once per version and
+  can be reopened from the app menu or Settings.
 - App lock with a PIN (PBKDF2, 210,000 rounds). Touch ID on macOS; no Windows
   Hello support yet.
 - Downloads go to your Downloads folder, camera/mic access is allowed for the

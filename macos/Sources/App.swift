@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
   private var pane: NSView!
   private var services: [String: Service] = [:]
   private var settingsWindow: SettingsWindow?
+  private var whatsNewSheet: WhatsNewSheet?
 
   private var lockView: LockView?
   private var locked = false
@@ -52,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     startMemoryPressureMonitor()
     if cfg.lockEnabled { lock() }
     updateServiceActivity()
+    presentWhatsNewIfNeeded()
     debugSnapshotIfRequested()
   }
 
@@ -61,6 +63,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     guard let path = env["TWINCHAT_SNAPSHOT"], !path.isEmpty else { return }
     if env["TWINCHAT_OPEN_SETTINGS"] != nil {
       DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.openSettings() }
+    }
+    if env["TWINCHAT_OPEN_WHATSNEW"] != nil {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { self.showWhatsNew() }
     }
     let delay = Double(env["TWINCHAT_SNAPSHOT_DELAY"] ?? "6") ?? 6
     if let pin = env["TWINCHAT_TEST_PIN"] {
@@ -73,7 +78,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     }
     DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
       let finish = { if env["TWINCHAT_SNAPSHOT_EXIT"] != nil { exit(0) } }
-      guard let target = NSApp.keyWindow ?? self.window, let view = target.contentView else {
+      guard let target = self.whatsNewSheet?.window ?? NSApp.keyWindow ?? self.window,
+            let view = target.contentView else {
         finish()
         return
       }
@@ -487,6 +493,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     let about = NSMenuItem(title: "Tentang TwinChat", action: #selector(showAbout), keyEquivalent: "")
     about.target = self
     appMenu.addItem(about)
+    let whatsNew = NSMenuItem(title: "Apa yang Baru…", action: #selector(showWhatsNew), keyEquivalent: "")
+    whatsNew.target = self
+    appMenu.addItem(whatsNew)
     appMenu.addItem(.separator())
 
     let prefs = NSMenuItem(title: "Pengaturan…", action: #selector(openSettings), keyEquivalent: ",")
@@ -582,6 +591,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
       .applicationName: "TwinChat",
       .credits: NSAttributedString(string: "WhatsApp Web dan Telegram Web dalam satu jendela.")
     ])
+  }
+
+  @objc func showWhatsNew() {
+    guard !locked, whatsNewSheet == nil, let window else { return }
+    let version = WhatsNew.currentVersion
+    let items = WhatsNew.items(for: version)
+    guard !items.isEmpty else { return }
+    let key = NSApp.keyWindow
+    let parent: NSWindow
+    if let key, key.isVisible, key.sheetParent == nil {
+      parent = key
+    } else {
+      if !window.isVisible {
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+      }
+      parent = window
+    }
+    openWhatsNew(parent: parent, version: version, items: items)
+  }
+
+  private func openWhatsNew(parent: NSWindow?, version: String, items: [WhatsNewItem]) {
+    guard let host = parent ?? window, host.isVisible else { return }
+    let sheet = WhatsNewSheet(version: version, items: items)
+    whatsNewSheet = sheet
+    sheet.onClose = { [weak self] in self?.whatsNewSheet = nil }
+    sheet.present(in: host)
+  }
+
+  private func presentWhatsNewIfNeeded() {
+    guard !locked, whatsNewSheet == nil, let window,
+          window.isVisible, !window.isMiniaturized, !NSApp.isHidden else { return }
+    let version = WhatsNew.currentVersion
+    guard !WhatsNew.items(for: version).isEmpty, cfg.lastSeenVersion != version else { return }
+    cfg.lastSeenVersion = version
+    cfg.save()
+    openWhatsNew(parent: window, version: version, items: WhatsNew.items(for: version))
   }
 
   @objc private func showWhatsApp() { select(.whatsapp) }
@@ -730,6 +776,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     window.makeFirstResponder(services[cfg.active]?.view)
     settingsWindow?.refresh()
     updateServiceActivity()
+    presentWhatsNewIfNeeded()
     dlog("terbuka")
   }
 

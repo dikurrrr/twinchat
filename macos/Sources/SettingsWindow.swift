@@ -132,6 +132,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     let lockNow = flatButton("Kunci sekarang", #selector(lockNowTapped))
 
     updateButton = flatButton("Periksa Pembaruan", #selector(updateTapped))
+    let whatsNewButton = flatButton("Lihat", #selector(whatsNewTapped))
     installButton = flatButton("Pasang Sekarang", #selector(installTapped))
     installButton.isHidden = true
     updateStatus = label("")
@@ -181,6 +182,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
       ]),
       section("Pembaruan", [
         [label(""), row(updateButton, installButton)],
+        [iconLabel("sparkles", "Apa yang baru"), whatsNewButton],
         [iconLabel("clock", "Status"), updateStatus],
         [note("Versi \(version). Pembaruan diunduh dari GitHub Releases.")]
       ])
@@ -527,6 +529,10 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
   @objc private func updateTapped() {
     checkForUpdates()
+  }
+
+  @objc private func whatsNewTapped() {
+    app?.showWhatsNew()
   }
 
   @objc private func installTapped() {
