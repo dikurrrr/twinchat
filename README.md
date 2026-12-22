@@ -14,6 +14,9 @@ build using Go + WebView2.
 - Per-service zoom, light/dark/system theme, and Telegram Web A or K.
 - An eye button to blur messages, previews, names, photos, and media until you
   hover over them.
+- Battery and memory savings: hidden tabs are throttled in the background, and
+  the optional **Hemat memori** setting unloads hidden services after 5 minutes
+  (also under memory pressure on macOS).
 - App lock with a PIN (PBKDF2, 210,000 rounds). Touch ID on macOS; no Windows
   Hello support yet.
 - Downloads go to your Downloads folder, camera/mic access is allowed for the
@@ -40,7 +43,7 @@ open build/mac/TwinChat.app
 ```
 
 The result is a universal binary (Apple Silicon + Intel), ad-hoc signed, about
-1.8 MB. If macOS says the app is damaged after you move it:
+1.9 MB. If macOS says the app is damaged after you move it:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/TwinChat.app
@@ -87,9 +90,9 @@ On macOS, the red close button only hides the window — TwinChat keeps running
 in the background with its sessions alive. Click the Dock icon to bring it
 back, or use `⌘Q` to actually quit.
 
-Zoom, theme, Telegram variant, notifications, badge, privacy blur, PIN, and the
-updater are all in the Settings window. Updates come from the public GitHub
-Releases page — the app never stores a token.
+Zoom, theme, Telegram variant, notifications, badge, privacy blur, memory saver,
+PIN, and the updater are all in the Settings window. Updates come from the public
+GitHub Releases page — the app never stores a token.
 
 ## Data and sessions
 

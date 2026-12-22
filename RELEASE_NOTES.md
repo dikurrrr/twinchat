@@ -1,20 +1,22 @@
-TwinChat v0.3.2 — more hardening for the lock, local config, and updates.
+TwinChat v0.4.0 — lighter on battery and memory.
 
 ### What's New
-- **Verified updates.** macOS and Windows now download the published SHA-256
-  manifest and refuse to install an update whose checksum does not match. The
-  macOS updater also aborts if re-signing the new app fails.
-- **Safer config file.** On macOS, `config.json` is written with `0600` and its
-  folder with `0700`, so the PIN hash and salt are not readable by other local
-  users.
-- **Windows PIN rules.** PINs must be 4–8 digits, and five wrong attempts now
-  trigger a 30-second wait, matching macOS.
-- **Cleaner locking.** On macOS the Settings window is hidden when the app locks,
-  and the Dock-reopen path already respects the idle timeout.
-- **Small UI fix.** The Windows PIN field now communicates the 4–8 digit rule.
+- **Background tabs use less CPU.** Inactive macOS tabs are detached from the
+  window and throttled by WebKit. Pages are told when they are hidden so they
+  stop unnecessary animation and polling, while sockets stay alive for
+  notifications.
+- **Optional memory saver.** A new **Hemat memori** switch in Settings unloads
+  hidden services after 5 minutes (and while the window stays hidden or locked).
+  Sessions are kept and the tab reloads when opened again. Notifications and
+  badges for unloaded services pause until they are reopened.
+- **Memory pressure response.** On macOS, hidden tabs are unloaded automatically
+  when the system reports memory pressure.
+- **Less idle overhead.** Privacy blur styles only update when changed and no
+  longer animate filter transitions. Popup windows no longer leak memory, and
+  the Settings window is released when closed.
 
 ### macOS
-- Universal app (Apple Silicon + Intel), ad-hoc signed, macOS 14+, ~1.8 MB.
+- Universal app (Apple Silicon + Intel), ad-hoc signed, macOS 14+, ~1.9 MB.
 - Three live tabs, separate sessions, unread badges, notifications, zoom, themes,
   privacy blur, PIN/Touch ID lock, settings window.
 - The app stays in the background when the window is closed; use `⌘Q` to quit.
