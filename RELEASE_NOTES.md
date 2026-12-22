@@ -1,11 +1,15 @@
-TwinChat v0.4.1 — gentler memory-pressure handling.
+TwinChat v0.5.0 — in-app release notes.
 
 ### What's New
-- **Memory warnings respect the setting.** On macOS, hidden tabs are now
-  unloaded on a memory warning only when **Hemat memori** is enabled. Critical
-  memory pressure still unloads hidden tabs to avoid swapping.
-- Includes all battery and memory improvements from v0.4.0: throttled hidden
-  tabs, optional memory saver, and lower idle overhead.
+- **"Apa yang baru" sheet.** After an update, TwinChat shows a short native
+  sheet with the highlights of the new version. It appears once per version and
+  can be reopened from **TwinChat → Apa yang Baru…** or
+  **Settings → Updates → Apa yang baru**.
+- **Memory warning tuning.** On macOS, a memory warning only unloads hidden
+  tabs when **Hemat memori** is enabled. Critical memory pressure still unloads
+  hidden tabs to avoid swapping.
+- Includes all battery and memory improvements from v0.4.x: throttled hidden
+  tabs and optional memory saver.
 
 ### macOS
 - Universal app (Apple Silicon + Intel), ad-hoc signed, macOS 14+, ~1.9 MB.
