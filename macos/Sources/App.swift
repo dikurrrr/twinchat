@@ -353,7 +353,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
       eventMask: [.warning, .critical], queue: .main)
     source.setEventHandler { [weak self] in
       guard let self, let event = self.memoryPressure?.data else { return }
-      if event.contains(.warning) || event.contains(.critical) {
+      // Warning hanya memangkas tab tersembunyi kalau pengguna memilih Hemat
+      // memori; critical tetap memangkas agar sistem tidak mulai swap.
+      if event.contains(.critical) || (event.contains(.warning) && self.cfg.memorySaver) {
         self.unloadHiddenForMemoryPressure()
       }
     }
