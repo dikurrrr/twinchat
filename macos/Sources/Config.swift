@@ -50,6 +50,7 @@ final class Config {
   var blur: [String: Bool] = [:]
   var closeBehavior = "keep" // keep | quit (tombol merah)
   var autoCheckUpdates = true
+  var memorySaver = false    // tutup tab tersembunyi setelah 5 menit
 
   // Kunci aplikasi (lihat Lock.swift).
   var lockEnabled = false
@@ -100,6 +101,7 @@ final class Config {
     for k in BLUR_KEYS { blur[k] = flag(k, false) }
     closeBehavior = text("closeBehavior", ["keep", "quit"], "keep")
     autoCheckUpdates = flag("autoCheckUpdates", true)
+    memorySaver = flag("memorySaver", false)
 
     lockEnabled = flag("lockEnabled", false)
     lockHash = obj["lockHash"] as? String ?? ""
@@ -126,6 +128,7 @@ final class Config {
     for k in BLUR_KEYS { d[k] = blur[k] ?? false }
     d["closeBehavior"] = closeBehavior
     d["autoCheckUpdates"] = autoCheckUpdates
+    d["memorySaver"] = memorySaver
     d["lockEnabled"] = lockEnabled
     d["lockHash"] = lockHash
     d["lockSalt"] = lockSalt

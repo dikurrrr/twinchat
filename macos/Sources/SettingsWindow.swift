@@ -6,6 +6,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   private let cfg = Config.shared
   private weak var app: AppDelegate?
   private let window: NSWindow
+  var onClose: (() -> Void)?
 
   private var theme: NSSegmentedControl!
   private var zoomWa: NSSlider!
@@ -17,6 +18,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   private var variant: NSSegmentedControl!
   private var closeBehavior: NSSegmentedControl!
   private var autoCheck: NSSwitch!
+  private var memorySaver: NSSwitch!
   private var notifyWa: NSSwitch!
   private var notifyWb: NSSwitch!
   private var notifyTg: NSSwitch!
@@ -56,7 +58,9 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     window.orderOut(nil)
   }
 
-  func windowWillClose(_ notification: Notification) {}
+  func windowWillClose(_ notification: Notification) {
+    onClose?()
+  }
 
   // MARK: - Membangun tampilan
 
@@ -88,6 +92,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     closeBehavior = NSSegmentedControl(labels: ["Tetap jalan", "Keluar"], trackingMode: .selectOne,
                                        target: self, action: #selector(closeBehaviorChanged(_:)))
     autoCheck = toggle(true, #selector(autoCheckChanged(_:)), "Periksa otomatis saat dibuka")
+    memorySaver = toggle(cfg.memorySaver, #selector(memorySaverChanged(_:)), "Hemat memori")
 
     notifyWa = toggle(cfg.notifyWa, #selector(notifyChanged(_:)), "Notifikasi WhatsApp")
     notifyWb = toggle(cfg.notifyWb, #selector(notifyChanged(_:)), "Notifikasi Bisnis")
@@ -157,7 +162,9 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
       ]),
       section("Umum", [
         [iconLabel("xmark.circle", "Saat ditutup"), closeBehavior],
-        [iconLabel("arrow.triangle.2.circlepath", "Periksa otomatis"), autoCheck]
+        [iconLabel("arrow.triangle.2.circlepath", "Periksa otomatis"), autoCheck],
+        [iconLabel("memorychip", "Hemat memori"), memorySaver],
+        [note("Tab tersembunyi ditutup setelah 5 menit. Notifikasi dan badge layanan itu berhenti sampai tabnya dibuka lagi.")]
       ]),
       section("Notifikasi", [
         [iconLabel("message.circle.fill", "Notifikasi WhatsApp", tint: .systemGreen), notifyWa],
@@ -240,6 +247,9 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     let l = NSTextField(labelWithString: text)
     l.font = .systemFont(ofSize: 11)
     l.textColor = .secondaryLabelColor
+    l.lineBreakMode = .byWordWrapping
+    l.maximumNumberOfLines = 0
+    l.preferredMaxLayoutWidth = 540
     return l
   }
 
@@ -360,6 +370,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     variant.selectedSegment = cfg.telegram == "k" ? 1 : 0
     closeBehavior.selectedSegment = cfg.closeBehavior == "quit" ? 1 : 0
     autoCheck.state = cfg.autoCheckUpdates ? .on : .off
+    memorySaver.state = cfg.memorySaver ? .on : .off
     notifyWa.state = cfg.notifyWa ? .on : .off
     notifyWb.state = cfg.notifyWb ? .on : .off
     notifyTg.state = cfg.notifyTg ? .on : .off
@@ -418,6 +429,12 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   @objc private func autoCheckChanged(_ sender: NSSwitch) {
     cfg.autoCheckUpdates = sender.state == .on
     cfg.save()
+  }
+
+  @objc private func memorySaverChanged(_ sender: NSSwitch) {
+    cfg.memorySaver = sender.state == .on
+    cfg.save()
+    app?.memorySaverChanged()
   }
 
   @objc private func notifyChanged(_ sender: NSSwitch) {

@@ -68,6 +68,7 @@ final class Service {
   let kind: ServiceKind
   var view: WKWebView!
   var unread = 0
+  var loaded = false
   var titleObs: NSKeyValueObservation?
 
   init(_ kind: ServiceKind) {
@@ -77,15 +78,26 @@ final class Service {
   var id: String { kind.rawValue }
 
   func reload() {
-    if view.url == nil {
-      view.load(URLRequest(url: kind.url))
+    if !loaded || view.url == nil {
+      openHome()
     } else {
       view.reload()
     }
   }
 
   func openHome() {
+    loaded = true
     view.load(URLRequest(url: kind.url))
+  }
+
+  // Lepas DOM, gambar, dan WebSocket sampai tab dipilih lagi. Sesi tetap ada
+  // karena cookie dan storage tersimpan di data store milik layanan.
+  func unload() {
+    guard loaded else { return }
+    loaded = false
+    unread = 0
+    view.stopLoading()
+    view.load(URLRequest(url: URL(string: "about:blank")!))
   }
 }
 

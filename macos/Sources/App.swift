@@ -28,6 +28,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
   private var downloads: [ObjectIdentifier: URL] = [:]
   private var popups: [ObjectIdentifier: PopupWindow] = [:]
   private var notificationsReady = false
+  private var unloadWork: [String: DispatchWorkItem] = [:]
+  private var memoryPressure: DispatchSourceMemoryPressure?
+  private let unloadDelay: TimeInterval =
+    Double(env["TWINCHAT_UNLOAD_DELAY"] ?? "") ?? (5 * 60)
 
   private let unreadPattern = try! NSRegularExpression(pattern: "\\((\\d+)\\)")
   var updateAvailableRelease: ReleaseInfo?
@@ -45,6 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
       name: NSApplication.didUnhideNotification, object: nil)
     setupNotifications()
     beginUpdateCheckOnLaunch()
+    startMemoryPressureMonitor()
     if cfg.lockEnabled { lock() }
     updateServiceActivity()
     debugSnapshotIfRequested()
@@ -219,7 +224,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
       let title = webView.title ?? ""
       DispatchQueue.main.async { self?.unreadChanged(kind, title: title) }
     }
-    view.load(URLRequest(url: kind.url))
+    service.openHome()
     return service
   }
 
@@ -277,6 +282,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         service.view.removeFromSuperview()
       }
     }
+    if !chosen.loaded { chosen.openHome() }
     topBar.setActive(kind)
     window.makeFirstResponder(chosen.view)
     updateServiceActivity()
@@ -298,9 +304,77 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
   private func updateServiceActivity() {
     let showing = windowIsShowing
+    if showing, let kind = currentKind, let service = services[kind.rawValue], !service.loaded {
+      service.openHome()
+    }
     for kind in ServiceKind.allCases {
       setServiceActive(kind, showing && kind == currentKind)
     }
+    refreshUnloadTimers()
+  }
+
+  func memorySaverChanged() {
+    refreshUnloadTimers()
+  }
+
+  private func refreshUnloadTimers() {
+    let showing = windowIsShowing
+    for kind in ServiceKind.allCases {
+      let id = kind.rawValue
+      guard let service = services[id] else { continue }
+      let hidden = !showing || kind != currentKind
+      if cfg.memorySaver && hidden && service.loaded {
+        if unloadWork[id] == nil { scheduleUnload(kind) }
+      } else {
+        unloadWork[id]?.cancel()
+        unloadWork.removeValue(forKey: id)
+      }
+    }
+  }
+
+  private func scheduleUnload(_ kind: ServiceKind) {
+    let id = kind.rawValue
+    let work = DispatchWorkItem { [weak self] in
+      guard let self else { return }
+      self.unloadWork.removeValue(forKey: id)
+      guard self.cfg.memorySaver, let service = self.services[id], service.loaded else { return }
+      let showing = self.windowIsShowing
+      guard !showing || kind != self.currentKind else { return }
+      service.unload()
+      self.refreshBadges()
+      dlog("hemat memori: \(id) ditutup")
+    }
+    unloadWork[id] = work
+    DispatchQueue.main.asyncAfter(deadline: .now() + unloadDelay, execute: work)
+  }
+
+  private func startMemoryPressureMonitor() {
+    let source = DispatchSource.makeMemoryPressureSource(
+      eventMask: [.warning, .critical], queue: .main)
+    source.setEventHandler { [weak self] in
+      guard let self, let event = self.memoryPressure?.data else { return }
+      if event.contains(.warning) || event.contains(.critical) {
+        self.unloadHiddenForMemoryPressure()
+      }
+    }
+    memoryPressure = source
+    source.resume()
+  }
+
+  private func unloadHiddenForMemoryPressure() {
+    let showing = windowIsShowing
+    var changed = false
+    for kind in ServiceKind.allCases {
+      guard let service = services[kind.rawValue], service.loaded else { continue }
+      if showing && kind == currentKind { continue }
+      unloadWork[kind.rawValue]?.cancel()
+      unloadWork.removeValue(forKey: kind.rawValue)
+      service.unload()
+      changed = true
+    }
+    guard changed else { return }
+    refreshBadges()
+    dlog("tekanan memori: tab tersembunyi ditutup")
   }
 
   @objc private func appVisibilityChanged(_ notification: Notification) {
@@ -334,6 +408,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     for service in services.values {
       service.openHome()
     }
+    updateServiceActivity()
   }
 
   // MARK: - Tampilan
@@ -370,6 +445,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     cfg.telegram = variant == "k" ? "k" : "a"
     cfg.save()
     services["tg"]?.openHome()
+    updateServiceActivity()
   }
 
   func refreshDockBadge() {
@@ -538,7 +614,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
   @objc func openSettings() {
     guard !locked else { return }
-    if settingsWindow == nil { settingsWindow = SettingsWindow(app: self) }
+    if settingsWindow == nil {
+      let w = SettingsWindow(app: self)
+      w.onClose = { [weak self] in self?.settingsWindow = nil }
+      settingsWindow = w
+    }
     settingsWindow?.show()
   }
 
@@ -567,6 +647,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     group.notify(queue: .main) { [weak self] in
       guard let self else { return }
       for service in self.services.values { service.openHome() }
+      self.updateServiceActivity()
       dlog("semua sesi dihapus")
     }
   }
@@ -902,9 +983,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
     let key = ObjectIdentifier(view)
     popups[key] = popup
-    popup.onClose = { [weak self] in
+    popup.onClose = { [weak self, weak popup] in
       self?.popups.removeValue(forKey: key)
-      popup.contentView = nil
+      popup?.contentView = nil
       dlog("jendela baru ditutup")
     }
 
